@@ -52,7 +52,7 @@ export default function TransactionHistory() {
       (grouped[dateKey] = grouped[dateKey] || []).push(t);
     });
     return grouped;
-  }, [dbExpenses, dbIncomes, tab]);
+  }, [filteredDbExpenses, filteredDbIncomes, tab]);
 
   // Mock data grouping
   const groupMock = <T extends { date: string }>(items: T[]) =>
