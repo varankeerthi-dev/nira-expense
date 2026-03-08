@@ -4,9 +4,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { useApprovalStatus } from "@/hooks/use-approval";
 import { useTransactionNotifications } from "@/hooks/use-transaction-notifications";
 import { AppLayout } from "@/components/AppLayout";
+import { OnboardingCheck } from "@/components/OnboardingCheck";
 import Home from "@/pages/Home";
 import Expenses from "@/pages/Expenses";
 import Notes from "@/pages/Notes";
@@ -32,7 +34,6 @@ function ProtectedRoutes() {
   useTransactionNotifications();
   const isPreview = searchParams.get("preview") === "true" || sessionStorage.getItem("preview_mode") === "true";
 
-  // Persist preview mode for the session
   if (searchParams.get("preview") === "true") {
     sessionStorage.setItem("preview_mode", "true");
   }
@@ -50,6 +51,7 @@ function ProtectedRoutes() {
 
   return (
     <>
+      <OnboardingCheck />
       <RestorePrompt />
       <Routes>
         <Route element={<AppLayout />}>
@@ -97,7 +99,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <AppRoutes />
+          <CurrencyProvider>
+            <AppRoutes />
+          </CurrencyProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
