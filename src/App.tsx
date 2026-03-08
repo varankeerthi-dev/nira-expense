@@ -21,6 +21,7 @@ import { RestorePrompt } from "@/components/RestorePrompt";
 import PendingApproval from "@/pages/PendingApproval";
 import Login from "@/pages/Login";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
