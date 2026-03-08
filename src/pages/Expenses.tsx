@@ -8,12 +8,27 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const defaultCategories = [
+  { value: "food", label: "🍽️ Food" },
+  { value: "transport", label: "🚗 Transport" },
+  { value: "utilities", label: "⚡ Utilities" },
+  { value: "entertainment", label: "🎬 Entertainment" },
+  { value: "supplies", label: "📦 Supplies" },
+  { value: "software", label: "🛠️ Software" },
+  { value: "other", label: "📋 Other" },
+];
+
 export default function Expenses() {
   const [showAdd, setShowAdd] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
+  const [newCategory, setNewCategory] = useState("");
+  const [showNewCategory, setShowNewCategory] = useState(false);
+
+  const allCategories = [...defaultCategories, ...customCategories];
 
   const filtered = recentExpenses.filter((e) => {
     if (filter !== "all" && e.projectName?.toLowerCase() !== filter) return false;
