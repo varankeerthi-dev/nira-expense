@@ -1,13 +1,18 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp } from "lucide-react";
 import { recentExpenses, recentIncomes, formatINR } from "@/lib/mock-data";
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import { format, addMonths, subMonths } from "date-fns";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 export default function TransactionHistory() {
   const [tab, setTab] = useState<"expense" | "income">("expense");
-  const expenses = recentExpenses;
-  const incomes = recentIncomes;
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+
+  const monthLabel = format(currentMonth, "MMMM yyyy");
 
   const groupBy = <T extends { date: string }>(items: T[]) =>
     items.reduce<Record<string, T[]>>((acc, item) => {
@@ -15,7 +20,8 @@ export default function TransactionHistory() {
       return acc;
     }, {});
 
-  const grouped = tab === "expense" ? groupBy(expenses) : groupBy(incomes);
+  const items = tab === "expense" ? recentExpenses : recentIncomes;
+  const grouped = groupBy(items);
 
   return (
     <div className="px-4 pt-10 pb-24 space-y-4">
@@ -46,6 +52,41 @@ export default function TransactionHistory() {
         >
           <TrendingUp className="h-4 w-4" />
           Income
+        </button>
+      </div>
+
+      {/* Month Filter */}
+      <div className="flex items-center justify-between glass-card rounded-xl px-3 py-2.5">
+        <button
+          onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
+          className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center"
+        >
+          <ChevronLeft className="h-4 w-4 text-muted-foreground" />
+        </button>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-secondary transition-colors">
+              <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-semibold">{monthLabel}</span>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="center">
+            <Calendar
+              mode="single"
+              selected={currentMonth}
+              onSelect={(date) => date && setCurrentMonth(date)}
+              initialFocus
+              className={cn("p-3 pointer-events-auto")}
+            />
+          </PopoverContent>
+        </Popover>
+
+        <button
+          onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
+          className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center"
+        >
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </button>
       </div>
 
