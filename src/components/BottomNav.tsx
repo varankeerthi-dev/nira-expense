@@ -1,4 +1,4 @@
-import { Home, Receipt, StickyNote, Plus } from "lucide-react";
+import { Home, Receipt, StickyNote, Plus, MessageSquare } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useState } from "react";
