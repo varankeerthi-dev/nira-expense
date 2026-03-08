@@ -50,6 +50,12 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2">
           <button
+            onClick={() => setScreenshotOpen(true)}
+            className="h-10 w-10 rounded-full bg-primary flex items-center justify-center"
+          >
+            <Camera className="h-5 w-5 text-primary-foreground" />
+          </button>
+          <button
             onClick={() => navigate("/settings")}
             className="h-10 w-10 rounded-full bg-card border border-border flex items-center justify-center"
           >
