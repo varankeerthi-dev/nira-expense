@@ -8,6 +8,7 @@ import Home from "@/pages/Home";
 import Expenses from "@/pages/Expenses";
 import Notes from "@/pages/Notes";
 import SettingsPage from "@/pages/SettingsPage";
+import TransactionHistory from "@/pages/TransactionHistory";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -23,6 +24,7 @@ const App = () => (
             <Route path="/" element={<Home />} />
             <Route path="/expenses" element={<Expenses />} />
             <Route path="/notes" element={<Notes />} />
+            <Route path="/transactions" element={<TransactionHistory />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
