@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus, Upload, X, Check } from "lucide-react";
-import { projects } from "@/lib/mock-data";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";

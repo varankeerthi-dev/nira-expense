@@ -331,7 +331,7 @@ export default function Home() {
             {dashboardView === "expense" ? "Monthly Spending" : "Monthly Income"}
           </h3>
           <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={dashboardView === "expense" ? monthlyData : monthlyIncomeData} barCategoryGap="25%">
+             <BarChart data={dashboardView === "expense" ? monthlyExpenseData : monthlyIncomeChartData} barCategoryGap="25%">
               <XAxis
                 dataKey="month"
                 axisLine={false}
@@ -340,7 +340,7 @@ export default function Home() {
               />
               <YAxis hide />
               <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
-                {(dashboardView === "expense" ? monthlyData : monthlyIncomeData).map((_, i, arr) => (
+                {(dashboardView === "expense" ? monthlyExpenseData : monthlyIncomeChartData).map((_, i, arr) => (
                   <Cell
                     key={i}
                     fill={i === arr.length - 1

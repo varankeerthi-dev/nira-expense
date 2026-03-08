@@ -214,9 +214,8 @@ export default function ExportPage() {
 
   const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
 
-  const isPreview = !user;
-  const filteredExpenses = isPreview ? recentExpenses : dbExpenses;
-  const filteredIncomes = isPreview ? recentIncomes : dbIncomes;
+  const filteredExpenses = dbExpenses;
+  const filteredIncomes = dbIncomes;
 
   const totalExp = useMemo(() => filteredExpenses.reduce((s: number, e: any) => s + (e.amount || 0), 0), [filteredExpenses]);
   const totalInc = useMemo(() => filteredIncomes.reduce((s: number, i: any) => s + (i.amount || 0), 0), [filteredIncomes]);
