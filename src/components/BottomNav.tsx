@@ -1,4 +1,4 @@
-import { Home, Receipt, StickyNote, Settings, Plus } from "lucide-react";
+import { Home, Receipt, StickyNote, Plus } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useState } from "react";
@@ -11,7 +11,6 @@ const leftNav = [
 
 const rightNav = [
   { to: "/notes", icon: StickyNote, label: "Notes" },
-  { to: "/settings", icon: Settings, label: "Settings" },
 ];
 
 export function BottomNav() {

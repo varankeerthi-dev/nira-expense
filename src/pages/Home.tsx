@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
-import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings } from "lucide-react";
 import { projects, recentExpenses, recentIncomes, formatINR, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 import { useState } from "react";
 
@@ -10,6 +10,7 @@ export default function Home() {
   const totalIncome = 185000;
   const netBalance = totalIncome - totalExpense;
   const [dashboardView, setDashboardView] = useState<"expense" | "income">("expense");
+  const navigate = useNavigate();
 
   return (
     <div className="px-4 pt-12 space-y-6 pb-24">
@@ -19,10 +20,18 @@ export default function Home() {
           <p className="text-sm text-muted-foreground">Good morning 👋</p>
           <h1 className="text-2xl font-bold tracking-tight">Arjun</h1>
         </div>
-        <button className="h-10 w-10 rounded-full bg-card border border-border flex items-center justify-center relative">
-          <Bell className="h-5 w-5 text-muted-foreground" />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate("/settings")}
+            className="h-10 w-10 rounded-full bg-card border border-border flex items-center justify-center"
+          >
+            <Settings className="h-5 w-5 text-muted-foreground" />
+          </button>
+          <button className="h-10 w-10 rounded-full bg-card border border-border flex items-center justify-center relative">
+            <Bell className="h-5 w-5 text-muted-foreground" />
+            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary" />
+          </button>
+        </div>
       </div>
 
       {/* Balance Card */}
