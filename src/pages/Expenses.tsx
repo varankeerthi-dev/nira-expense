@@ -45,6 +45,8 @@ const incomeSources = [
 
 export default function Expenses() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const prefill = (location.state as any)?.prefill;
 
   const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
@@ -60,6 +62,9 @@ export default function Expenses() {
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash">("upi");
   const [spendReason, setSpendReason] = useState<string | null>(null);
   const [showExtras, setShowExtras] = useState(false);
+  const [category, setCategory] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const allExpenseCategories = [...expenseCategories, ...customCategories];
   const allIncomeSources = [...incomeSources, ...customSources];
@@ -71,9 +76,46 @@ export default function Expenses() {
     }
   };
 
-  const handleSubmit = () => {
-    setSelectedProject(null);
-    setUploadedFile(null);
+  const handleSubmit = async () => {
+    if (!user) {
+      toast.error("Please log in first");
+      return;
+    }
+    if (!title.trim() || !amount) {
+      toast.error("Title and amount are required");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { error } = await supabase.from("transactions").insert({
+        user_id: user.id,
+        title: title.trim(),
+        amount: parseFloat(amount),
+        type: activeTab,
+        category: category || null,
+        notes: notes || null,
+        payment_method: paymentMethod,
+        project_id: selectedProject || null,
+        date: date || new Date().toISOString().split("T")[0],
+      });
+
+      if (error) throw error;
+
+      toast.success(`${activeTab === "expense" ? "Expense" : "Income"} added!`);
+      setTitle("");
+      setAmount("");
+      setCategory("");
+      setNotes("");
+      setSelectedProject(null);
+      setUploadedFile(null);
+      setSpendReason(null);
+      setDate("");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAddCustom = () => {
