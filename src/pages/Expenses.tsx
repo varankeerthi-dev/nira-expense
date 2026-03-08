@@ -341,6 +341,8 @@ export default function Expenses() {
             <div>
               <label className="text-xs font-medium text-muted-foreground">Notes</label>
               <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
                 placeholder={activeTab === "expense" ? "Notes about this expense..." : "Notes about this income..."}
                 className="mt-1 rounded-xl min-h-[50px] resize-none text-sm"
               />
