@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      backups: {
+        Row: {
+          backup_type: string
+          completed_at: string | null
+          created_at: string
+          google_drive_file_id: string | null
+          id: string
+          notes: string | null
+          size_bytes: number | null
+          status: string
+          storage_path: string | null
+          user_id: string
+        }
+        Insert: {
+          backup_type?: string
+          completed_at?: string | null
+          created_at?: string
+          google_drive_file_id?: string | null
+          id?: string
+          notes?: string | null
+          size_bytes?: number | null
+          status?: string
+          storage_path?: string | null
+          user_id: string
+        }
+        Update: {
+          backup_type?: string
+          completed_at?: string | null
+          created_at?: string
+          google_drive_file_id?: string | null
+          id?: string
+          notes?: string | null
+          size_bytes?: number | null
+          status?: string
+          storage_path?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       notes: {
         Row: {
           content: string
@@ -49,6 +88,8 @@ export type Database = {
           email: string | null
           id: string
           is_approved: boolean
+          last_backup_at: string | null
+          last_device_id: string | null
           updated_at: string
           user_id: string
         }
@@ -59,6 +100,8 @@ export type Database = {
           email?: string | null
           id?: string
           is_approved?: boolean
+          last_backup_at?: string | null
+          last_device_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -69,6 +112,8 @@ export type Database = {
           email?: string | null
           id?: string
           is_approved?: boolean
+          last_backup_at?: string | null
+          last_device_id?: string | null
           updated_at?: string
           user_id?: string
         }
