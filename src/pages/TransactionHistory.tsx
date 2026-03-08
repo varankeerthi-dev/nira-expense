@@ -2,25 +2,52 @@ import { motion } from "framer-motion";
 import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp } from "lucide-react";
 import { recentExpenses, recentIncomes, formatINR } from "@/lib/mock-data";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { format, addMonths, subMonths } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
+
+const categoryIcons: Record<string, string> = {
+  food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
+  supplies: "📦", software: "🛠️", other: "📋",
+  salary: "💰", freelance: "💼", investment: "📈", business: "🚀", gift: "🎁", refund: "🔄",
+};
 
 export default function TransactionHistory() {
+  const { user } = useAuth();
+  const isPreview = !user;
   const [tab, setTab] = useState<"expense" | "income">("expense");
   const [currentMonth, setCurrentMonth] = useState(new Date());
-
   const monthLabel = format(currentMonth, "MMMM yyyy");
 
-  const groupBy = <T extends { date: string }>(items: T[]) =>
+  const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
+
+  // Group real DB transactions by date
+  const groupDbTxns = useMemo(() => {
+    const items = tab === "expense" ? dbExpenses : dbIncomes;
+    const grouped: Record<string, typeof items> = {};
+    items.forEach((t) => {
+      const dateKey = format(new Date(t.date), "MMM d, yyyy");
+      (grouped[dateKey] = grouped[dateKey] || []).push(t);
+    });
+    return grouped;
+  }, [dbExpenses, dbIncomes, tab]);
+
+  // Mock data grouping
+  const groupMock = <T extends { date: string }>(items: T[]) =>
     items.reduce<Record<string, T[]>>((acc, item) => {
       (acc[item.date] = acc[item.date] || []).push(item);
       return acc;
     }, {});
 
-  const grouped = tab === "expense" ? groupBy(recentExpenses) : groupBy(recentIncomes);
+  const mockGrouped = tab === "expense" ? groupMock(recentExpenses) : groupMock(recentIncomes);
+
+  const useReal = !isPreview && !loading;
+  const hasRealData = useReal && (tab === "expense" ? dbExpenses.length > 0 : dbIncomes.length > 0);
+  const grouped = hasRealData ? groupDbTxns : mockGrouped;
 
   return (
     <div className="px-4 pt-10 pb-24 space-y-4">
@@ -30,6 +57,9 @@ export default function TransactionHistory() {
           <ArrowLeft className="h-4 w-4 text-muted-foreground" />
         </Link>
         <h1 className="text-xl font-bold">Transactions</h1>
+        {loading && !isPreview && (
+          <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin ml-auto" />
+        )}
       </div>
 
       {/* Tab Switcher */}
@@ -94,34 +124,52 @@ export default function TransactionHistory() {
         <div key={date}>
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
           <div className="space-y-2">
-            {txns.map((item: any, i: number) => (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03 }}
-                className="glass-card rounded-xl p-3 flex items-center gap-3"
-              >
-                <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
-                  {item.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{item.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {item.projectName} · {item.category || item.source}
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-0.5">
-                  <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
-                    {tab === "expense" ? "-" : "+"}{formatINR(item.amount)}
-                  </p>
-                  <p className="text-[9px] text-muted-foreground">{item.paidBy || "You"}</p>
-                </div>
-              </motion.div>
-            ))}
+            {txns.map((item: any, i: number) => {
+              const isReal = hasRealData;
+              const icon = isReal
+                ? (categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰"))
+                : item.icon;
+              const projectName = isReal ? (item.project_name || "Personal") : item.projectName;
+              const subText = isReal
+                ? `${projectName} · ${item.category || item.source || ""}`
+                : `${projectName} · ${item.category || item.source}`;
+              const addedBy = isReal ? (item.added_by || "You") : (item.paidBy || "You");
+
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.03 }}
+                  className="glass-card rounded-xl p-3 flex items-center gap-3"
+                >
+                  <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
+                    {icon}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm truncate">{item.title}</p>
+                    <p className="text-xs text-muted-foreground">{subText}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-0.5">
+                    <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
+                      {tab === "expense" ? "-" : "+"}{formatINR(item.amount)}
+                    </p>
+                    <p className="text-[9px] text-muted-foreground">{addedBy}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       ))}
+
+      {hasRealData && Object.keys(grouped).length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-muted-foreground text-sm">
+            No {tab === "expense" ? "expenses" : "income"} for {monthLabel}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
