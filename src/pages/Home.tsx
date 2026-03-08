@@ -28,6 +28,7 @@ export default function Home() {
 
   const currentMonth = useMemo(() => new Date(), []);
   const { expenses: dbExpenses, incomes: dbIncomes, totalExpense: dbTotalExp, totalIncome: dbTotalInc, loading: txnLoading } = useRealtimeTransactions(currentMonth);
+  const { transactions: allTransactions } = useRealtimeTransactions(); // all transactions for chart
   const { projects: dbProjects, loading: projLoading } = useRealtimeProjects();
 
   const expenses = dbExpenses;
