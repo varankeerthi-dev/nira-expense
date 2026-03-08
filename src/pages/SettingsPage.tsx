@@ -147,6 +147,33 @@ export default function SettingsPage() {
         <LogOut className="h-4 w-4" />
         Sign Out
       </motion.button>
+
+      {/* Restore Dialog */}
+      <AlertDialog open={showRestoreDialog} onOpenChange={setShowRestoreDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore from Backup</AlertDialogTitle>
+            <AlertDialogDescription>
+              {latestBackup && (
+                <>
+                  Restore from backup created on{" "}
+                  <strong>{format(new Date(latestBackup.created_at), "PPP 'at' p")}</strong>?
+                  This will merge data with your current records.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => latestBackup && restoreBackup.mutate(latestBackup.id)}
+              disabled={restoreBackup.isPending}
+            >
+              {restoreBackup.isPending ? "Restoring..." : "Restore"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
