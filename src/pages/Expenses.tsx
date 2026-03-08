@@ -46,6 +46,8 @@ export default function Expenses() {
   const [title, setTitle] = useState(prefill?.title || "");
   const [amount, setAmount] = useState(prefill?.amount?.toString() || "");
   const [date, setDate] = useState(prefill?.date || "");
+  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash">("upi");
+  const [date, setDate] = useState(prefill?.date || "");
 
   const allExpenseCategories = [...expenseCategories, ...customCategories];
   const allIncomeSources = [...incomeSources, ...customSources];
