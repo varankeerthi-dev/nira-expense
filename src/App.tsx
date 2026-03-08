@@ -9,6 +9,7 @@ import Expenses from "@/pages/Expenses";
 import Notes from "@/pages/Notes";
 import SettingsPage from "@/pages/SettingsPage";
 import TransactionHistory from "@/pages/TransactionHistory";
+import SmsTransactions from "@/pages/SmsTransactions";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
