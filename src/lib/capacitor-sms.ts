@@ -1,4 +1,4 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 
 /**
  * Check if running on native Android (where SMS reading is possible)
@@ -14,10 +14,15 @@ export function isNativePlatform(): boolean {
   return Capacitor.isNativePlatform();
 }
 
+interface SMSReaderPlugin {
+  getMessages(options: { filter: string; maxCount: number }): Promise<{ messages: string[] }>;
+}
+
+const SMSReader = registerPlugin<SMSReaderPlugin>("SMSReader");
+
 /**
- * Register a Capacitor plugin for reading SMS on Android.
- * This requires a custom Capacitor plugin or community plugin.
- * For now, we use a bridge pattern that works with the native layer.
+ * Read SMS messages on Android using a native Capacitor plugin.
+ * Requires a custom Android plugin to be registered.
  */
 export async function readSMSMessages(): Promise<string[]> {
   if (!isNativeAndroid()) {
@@ -25,15 +30,6 @@ export async function readSMSMessages(): Promise<string[]> {
   }
 
   try {
-    // This requires the @nicknisi/capacitor-sms or similar plugin
-    // For now, we'll use Capacitor's registerPlugin pattern
-    const { Plugins } = await import("@capacitor/core");
-    const SMSReader = (Plugins as any).SMSReader;
-
-    if (!SMSReader) {
-      throw new Error("SMS Reader plugin not available");
-    }
-
     const result = await SMSReader.getMessages({
       filter: "bank|transaction|debited|credited|payment|transferred",
       maxCount: 50,
