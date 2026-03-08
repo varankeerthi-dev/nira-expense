@@ -252,7 +252,7 @@ export default function Expenses() {
             </div>
           ) : (
             <div className="mt-1 grid grid-cols-3 gap-1">
-              {projects.map((p) => (
+              {dbProjects.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => setSelectedProject(p.id)}
