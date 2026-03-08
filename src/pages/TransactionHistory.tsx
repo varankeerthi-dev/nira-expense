@@ -19,6 +19,7 @@ const categoryIcons: Record<string, string> = {
 
 export default function TransactionHistory() {
   const { user } = useAuth();
+  const { formatAmount: formatINR } = useCurrency();
   const isPreview = !user;
   const [tab, setTab] = useState<"expense" | "income">("expense");
   const [currentMonth, setCurrentMonth] = useState(new Date());
