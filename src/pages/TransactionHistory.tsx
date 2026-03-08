@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X } from "lucide-react";
-import { recentExpenses, recentIncomes } from "@/lib/mock-data";
+
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { Link, useSearchParams } from "react-router-dom";
 import { useState, useMemo } from "react";
