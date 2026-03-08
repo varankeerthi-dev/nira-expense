@@ -184,7 +184,7 @@ export default function TransactionHistory() {
         </div>
       ))}
 
-      {hasAnyRealData && Object.keys(grouped).length === 0 && (
+      {Object.keys(grouped).length === 0 && (
         <div className="text-center py-12">
           <p className="text-muted-foreground text-sm">
             No {tab === "expense" ? "expenses" : "income"} for {monthLabel}

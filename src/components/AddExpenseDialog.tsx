@@ -24,11 +24,20 @@ interface AddExpenseDialogProps {
 }
 
 export function AddExpenseDialog({ open, onOpenChange }: AddExpenseDialogProps) {
+  const { user } = useAuth();
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
+  const [projects, setProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("user_projects").select("id, name, emoji").then(({ data }) => {
+      if (data) setProjects(data);
+    });
+  }, [user]);
 
   const allCategories = [...defaultCategories, ...customCategories];
   const selectedProjectData = projects.find((p) => p.id === selectedProject);
