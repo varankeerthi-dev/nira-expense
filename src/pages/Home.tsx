@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera } from "lucide-react";
+import { NiraLogo } from "@/components/NiraLogo";
 import { projects as mockProjects, recentExpenses, recentIncomes, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
@@ -47,8 +48,8 @@ export default function Home() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-muted-foreground">{greeting} 👋</p>
-          <h1 className="text-2xl font-bold tracking-tight">{displayName.split(" ")[0]}</h1>
+          <NiraLogo className="text-xl" />
+          <p className="text-sm text-muted-foreground">{greeting}, {displayName.split(" ")[0]} 👋</p>
         </div>
         <div className="flex items-center gap-2">
           <button

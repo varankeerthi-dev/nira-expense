@@ -5,6 +5,16 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency, CURRENCIES, type CurrencyCode } from "@/contexts/CurrencyContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { NiraLogo } from "./NiraLogo";
+
+const OCCUPATIONS = [
+  { label: "Job", emoji: "💼" },
+  { label: "Student", emoji: "🎓" },
+  { label: "Housewife", emoji: "🏠" },
+  { label: "Househusband", emoji: "🏡" },
+  { label: "Freelancer", emoji: "💻" },
+  { label: "Happy Unemployed", emoji: "😎" },
+];
 
 export function OnboardingDialog() {
   const { user } = useAuth();
@@ -13,17 +23,17 @@ export function OnboardingDialog() {
     user?.user_metadata?.full_name?.split(" ")[0] || user?.user_metadata?.name?.split(" ")[0] || ""
   );
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("INR");
-  const [step, setStep] = useState<1 | 2>(1);
+  const [occupation, setOccupation] = useState("");
+  const [monthlySalary, setMonthlySalary] = useState("");
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [loading, setLoading] = useState(false);
   const [show, setShow] = useState(true);
 
   if (!show) return null;
 
+  const totalSteps = 4;
+
   const handleFinish = async () => {
-    if (!nickname.trim()) {
-      toast.error("Please enter your name");
-      return;
-    }
     setLoading(true);
     try {
       await supabase
@@ -36,6 +46,9 @@ export function OnboardingDialog() {
         .eq("user_id", user!.id);
 
       await setCurrency(selectedCurrency);
+      // Store occupation & salary locally (can be moved to DB later)
+      localStorage.setItem(`nira_occupation_${user!.id}`, occupation);
+      localStorage.setItem(`nira_salary_${user!.id}`, monthlySalary);
       localStorage.setItem(`onboarding_done_${user!.id}`, "true");
       setShow(false);
       toast.success("You're all set! 🎉");
@@ -44,6 +57,13 @@ export function OnboardingDialog() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const stepTitles: Record<number, { title: string; desc: string }> = {
+    1: { title: "Welcome to NI₹A! 👋", desc: "What do your friends politely call you?" },
+    2: { title: "What do you do?", desc: "Pick what describes you best" },
+    3: { title: "Monthly income?", desc: "Helps us set budgets — totally optional" },
+    4: { title: "Pick your currency", desc: "All transactions show in this currency" },
   };
 
   return (
@@ -55,40 +75,35 @@ export function OnboardingDialog() {
         className="w-full max-w-sm bg-card rounded-3xl p-6 shadow-2xl border border-border"
       >
         {/* Header */}
-        <div className="flex flex-col items-center gap-2 mb-6">
+        <div className="flex flex-col items-center gap-2 mb-5">
           <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center">
             <Sparkles className="h-7 w-7 text-primary" />
           </div>
-          <h2 className="text-xl font-bold tracking-tight">
-            {step === 1 ? "Welcome aboard! 👋" : "Pick your currency"}
-          </h2>
-          <p className="text-sm text-muted-foreground text-center">
-            {step === 1
-              ? "What do your friends politely call you?"
-              : "All your transactions will show in this currency"}
-          </p>
+          <h2 className="text-xl font-bold tracking-tight">{stepTitles[step].title}</h2>
+          <p className="text-sm text-muted-foreground text-center">{stepTitles[step].desc}</p>
         </div>
 
         {/* Step indicator */}
-        <div className="flex gap-2 justify-center mb-6">
-          {[1, 2].map((s) => (
+        <div className="flex gap-1.5 justify-center mb-5">
+          {Array.from({ length: totalSteps }, (_, i) => i + 1).map((s) => (
             <div
               key={s}
               className={`h-1.5 rounded-full transition-all ${
-                s === step ? "w-8 bg-primary" : "w-4 bg-muted"
+                s === step ? "w-8 bg-primary" : s < step ? "w-4 bg-primary/40" : "w-4 bg-muted"
               }`}
             />
           ))}
         </div>
 
         <AnimatePresence mode="wait">
-          {step === 1 ? (
+          {/* Step 1: Name */}
+          {step === 1 && (
             <motion.div
               key="step1"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
-              className="space-y-5"
+              className="space-y-4"
             >
               <div>
                 <label className="text-xs font-medium text-muted-foreground ml-1 mb-1.5 block">
@@ -100,38 +115,126 @@ export function OnboardingDialog() {
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
                   maxLength={50}
-                  className="w-full py-3.5 px-4 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                  className="w-full py-3 px-4 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
                   autoFocus
                 />
               </div>
-
               <button
                 onClick={() => {
-                  if (!nickname.trim()) {
-                    toast.error("Please enter your name");
-                    return;
-                  }
+                  if (!nickname.trim()) { toast.error("Please enter your name"); return; }
                   setStep(2);
                 }}
-                className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
               >
                 Next <ChevronRight className="h-4 w-4" />
               </button>
             </motion.div>
-          ) : (
+          )}
+
+          {/* Step 2: Occupation */}
+          {step === 2 && (
             <motion.div
               key="step2"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="space-y-4"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                {OCCUPATIONS.map((o) => (
+                  <button
+                    key={o.label}
+                    onClick={() => setOccupation(o.label)}
+                    className={`flex items-center gap-2 p-3 rounded-xl border text-left transition-all text-sm ${
+                      occupation === o.label
+                        ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                        : "border-border bg-background hover:bg-secondary/50"
+                    }`}
+                  >
+                    <span className="text-lg">{o.emoji}</span>
+                    <span className="font-medium text-xs">{o.label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setStep(1)}
+                  className="flex-1 py-3 rounded-xl border border-border text-sm font-medium hover:bg-secondary/50 transition-colors"
+                >
+                  Back
+                </button>
+                <button
+                  onClick={() => {
+                    if (!occupation) { toast.error("Pick one!"); return; }
+                    setStep(3);
+                  }}
+                  className="flex-[2] py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                >
+                  Next <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 3: Monthly Salary */}
+          {step === 3 && (
+            <motion.div
+              key="step3"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="text-xs font-medium text-muted-foreground ml-1 mb-1.5 block">
+                  Monthly Income (approx)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">₹</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    placeholder="e.g. 50000"
+                    value={monthlySalary}
+                    onChange={(e) => setMonthlySalary(e.target.value)}
+                    className="w-full py-3 pl-9 pr-4 rounded-xl border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                    autoFocus
+                  />
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1.5 ml-1">You can skip this — it's just for smarter budgets</p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setStep(2)}
+                  className="flex-1 py-3 rounded-xl border border-border text-sm font-medium hover:bg-secondary/50 transition-colors"
+                >
+                  Back
+                </button>
+                <button
+                  onClick={() => setStep(4)}
+                  className="flex-[2] py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                >
+                  {monthlySalary ? "Next" : "Skip"} <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Step 4: Currency */}
+          {step === 4 && (
+            <motion.div
+              key="step4"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
               className="space-y-4"
             >
-              <div className="grid grid-cols-2 gap-2 max-h-[280px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 gap-2 max-h-[220px] overflow-y-auto pr-1">
                 {CURRENCIES.map((c) => (
                   <button
                     key={c.code}
                     onClick={() => setSelectedCurrency(c.code)}
-                    className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all text-sm ${
+                    className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all text-sm ${
                       selectedCurrency === c.code
                         ? "border-primary bg-primary/10 ring-1 ring-primary/30"
                         : "border-border bg-background hover:bg-secondary/50"
@@ -145,20 +248,25 @@ export function OnboardingDialog() {
                   </button>
                 ))}
               </div>
-
-              <button
-                onClick={handleFinish}
-                disabled={loading}
-                className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Setting up...
-                  </>
-                ) : (
-                  "Let's Go! 🚀"
-                )}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setStep(3)}
+                  className="flex-1 py-3 rounded-xl border border-border text-sm font-medium hover:bg-secondary/50 transition-colors"
+                >
+                  Back
+                </button>
+                <button
+                  onClick={handleFinish}
+                  disabled={loading}
+                  className="flex-[2] py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {loading ? (
+                    <><Loader2 className="h-4 w-4 animate-spin" /> Setting up...</>
+                  ) : (
+                    "Let's Go! 🚀"
+                  )}
+                </button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
