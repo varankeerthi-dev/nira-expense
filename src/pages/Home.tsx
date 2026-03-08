@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings } from "lucide-react";
 import { projects, recentExpenses, recentIncomes, formatINR, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 import { useState } from "react";
 
