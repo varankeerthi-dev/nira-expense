@@ -13,6 +13,7 @@ import { useCurrency, CURRENCIES, type CurrencyCode } from "@/contexts/CurrencyC
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { format } from "date-fns";
 import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import {
   AlertDialog,
   AlertDialogAction,
