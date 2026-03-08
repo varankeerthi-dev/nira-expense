@@ -24,8 +24,9 @@ export default function AdminDashboard() {
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Hidden on native (Capacitor) builds
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdmin || isNative) return;
 
     supabase
       .from("profiles")
