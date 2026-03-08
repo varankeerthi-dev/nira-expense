@@ -32,6 +32,8 @@ export default function SettingsPage() {
   const { data: allBackups } = useBackups();
   const restoreBackup = useRestoreBackup();
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
+  const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
+  const { currency, setCurrency, currencyInfo } = useCurrency();
 
   const settingsSections = [
     {
