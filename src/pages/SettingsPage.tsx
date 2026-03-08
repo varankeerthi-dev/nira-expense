@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import {
   User, Shield, Download, FileText, Bell, HelpCircle,
-  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins, Users
+  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins, Users, Trash2
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,6 +13,7 @@ import { useCurrency, CURRENCIES, type CurrencyCode } from "@/contexts/CurrencyC
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { format } from "date-fns";
 import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,6 +36,8 @@ export default function SettingsPage() {
   const restoreBackup = useRestoreBackup();
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { currency, setCurrency, currencyInfo } = useCurrency();
   const { projects } = useRealtimeProjects();
 
@@ -162,6 +165,18 @@ export default function SettingsPage() {
         Sign Out
       </motion.button>
 
+      {/* Delete Account */}
+      <motion.button
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+        onClick={() => setShowDeleteDialog(true)}
+        className="w-full rounded-2xl p-3.5 flex items-center justify-center gap-2 text-destructive font-medium text-sm opacity-70 hover:opacity-100 transition-opacity"
+      >
+        <Trash2 className="h-4 w-4" />
+        Delete Account
+      </motion.button>
+
       {/* Restore Dialog */}
       <AlertDialog open={showRestoreDialog} onOpenChange={setShowRestoreDialog}>
         <AlertDialogContent>
@@ -222,6 +237,43 @@ export default function SettingsPage() {
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Close</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Delete Account Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-destructive">Delete Account</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your account and all data will be permanently deleted after{" "}
+              <strong>30 days</strong>. You can cancel this during the 30-day period by logging back in.
+              This action cannot be undone after that.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleting}
+              onClick={async () => {
+                setDeleting(true);
+                try {
+                  const { error } = await supabase
+                    .from("account_deletion_requests" as any)
+                    .insert({ user_id: user?.id } as any);
+                  if (error) throw error;
+                  toast.success("Account scheduled for deletion in 30 days. Log back in to cancel.");
+                  await signOut();
+                } catch (e: any) {
+                  toast.error(e.message || "Failed to request deletion");
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+            >
+              {deleting ? "Processing..." : "Delete My Account"}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
