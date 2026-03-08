@@ -6,13 +6,16 @@ import { useState } from "react";
 
 export default function TransactionHistory() {
   const [tab, setTab] = useState<"expense" | "income">("expense");
-  const items = tab === "expense" ? recentExpenses : recentIncomes;
+  const expenses = recentExpenses;
+  const incomes = recentIncomes;
 
-  // Group by date
-  const grouped = items.reduce<Record<string, typeof items>>((acc, item) => {
-    (acc[item.date] = acc[item.date] || []).push(item);
-    return acc;
-  }, {});
+  const groupBy = <T extends { date: string }>(items: T[]) =>
+    items.reduce<Record<string, T[]>>((acc, item) => {
+      (acc[item.date] = acc[item.date] || []).push(item);
+      return acc;
+    }, {});
+
+  const grouped = tab === "expense" ? groupBy(expenses) : groupBy(incomes);
 
   return (
     <div className="px-4 pt-10 pb-24 space-y-4">
