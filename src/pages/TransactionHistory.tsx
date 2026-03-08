@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X } from "lucide-react";
 import { recentExpenses, recentIncomes } from "@/lib/mock-data";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useState, useMemo } from "react";
 import { format, addMonths, subMonths } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
+import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 
 const categoryIcons: Record<string, string> = {
   food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
