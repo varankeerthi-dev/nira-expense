@@ -12,11 +12,12 @@ import {
 } from "lucide-react";
 import { parseSMS, parseMultipleSMS, type ParsedTransaction } from "@/lib/sms-parser";
 import { isNativeAndroid } from "@/lib/capacitor-sms";
-import { formatINR } from "@/lib/mock-data";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
 export default function SmsTransactions() {
+  const { formatAmount: formatINR } = useCurrency();
   const [smsText, setSmsText] = useState("");
   const [parsedTransactions, setParsedTransactions] = useState<ParsedTransaction[]>([]);
   const isAndroid = isNativeAndroid();

@@ -1,13 +1,14 @@
 import { motion } from "framer-motion";
 import {
   User, Shield, Download, FileText, Bell, HelpCircle,
-  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2
+  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useIsNative } from "@/hooks/use-platform";
 import { useNavigate } from "react-router-dom";
 import { useCreateBackup, useLatestBackup, useBackups, useRestoreBackup } from "@/hooks/use-backup";
+import { useCurrency, CURRENCIES, type CurrencyCode } from "@/contexts/CurrencyContext";
 import { format } from "date-fns";
 import { useState } from "react";
 import {
@@ -31,12 +32,15 @@ export default function SettingsPage() {
   const { data: allBackups } = useBackups();
   const restoreBackup = useRestoreBackup();
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
+  const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
+  const { currency, setCurrency, currencyInfo } = useCurrency();
 
   const settingsSections = [
     {
       title: "Account",
       items: [
         { icon: User, label: "Profile", desc: "Manage your account" },
+        { icon: Coins, label: "Currency", desc: `${currencyInfo.flag} ${currencyInfo.code} — ${currencyInfo.name}`, action: () => setShowCurrencyPicker(true) },
         { icon: Shield, label: "Privacy & Security", desc: "Password, 2FA" },
         { icon: Bell, label: "Notifications", desc: "Push & email alerts" },
       ],
@@ -171,6 +175,43 @@ export default function SettingsPage() {
             >
               {restoreBackup.isPending ? "Restoring..." : "Restore"}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Currency Picker Dialog */}
+      <AlertDialog open={showCurrencyPicker} onOpenChange={setShowCurrencyPicker}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Choose Currency</AlertDialogTitle>
+            <AlertDialogDescription>
+              All transactions and reports will display in this currency.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="grid grid-cols-2 gap-2 max-h-[320px] overflow-y-auto pr-1 py-2">
+            {CURRENCIES.map((c) => (
+              <button
+                key={c.code}
+                onClick={async () => {
+                  await setCurrency(c.code);
+                  setShowCurrencyPicker(false);
+                }}
+                className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all text-sm ${
+                  currency === c.code
+                    ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                    : "border-border bg-background hover:bg-secondary/50"
+                }`}
+              >
+                <span className="text-lg">{c.flag}</span>
+                <div className="min-w-0">
+                  <p className="font-semibold text-xs">{c.code}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{c.name}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

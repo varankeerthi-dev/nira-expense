@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS preferred_currency text NOT NULL DEFAULT 'INR';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS nickname text;
