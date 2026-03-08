@@ -11,6 +11,7 @@ import Notes from "@/pages/Notes";
 import SettingsPage from "@/pages/SettingsPage";
 import TransactionHistory from "@/pages/TransactionHistory";
 import SmsTransactions from "@/pages/SmsTransactions";
+import AdminDashboard from "@/pages/AdminDashboard";
 import Login from "@/pages/Login";
 import NotFound from "./pages/NotFound";
 
@@ -38,6 +39,7 @@ function ProtectedRoutes() {
         <Route path="/transactions" element={<TransactionHistory />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/sms" element={<SmsTransactions />} />
+        <Route path="/admin" element={<AdminDashboard />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
