@@ -163,7 +163,7 @@ export default function TransactionHistory() {
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
           <div className="space-y-2">
             {txns.map((item: any, i: number) => {
-              const isReal = hasRealData;
+              const isReal = hasAnyRealData;
               const icon = isReal
                 ? (categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰"))
                 : item.icon;
