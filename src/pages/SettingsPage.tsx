@@ -1,12 +1,25 @@
 import { motion } from "framer-motion";
 import {
   User, Shield, Download, FileText, Bell, HelpCircle,
-  ChevronRight, LogOut, Share2, Lock, ShieldCheck
+  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useIsNative } from "@/hooks/use-platform";
 import { useNavigate } from "react-router-dom";
+import { useCreateBackup, useLatestBackup, useBackups, useRestoreBackup } from "@/hooks/use-backup";
+import { format } from "date-fns";
+import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function SettingsPage() {
   const { user, signOut } = useAuth();
