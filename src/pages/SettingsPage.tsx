@@ -1,41 +1,58 @@
 import { motion } from "framer-motion";
 import {
   User, Shield, Download, FileText, Bell, HelpCircle,
-  ChevronRight, LogOut, Share2, Lock
+  ChevronRight, LogOut, Share2, Lock, ShieldCheck
 } from "lucide-react";
-
-const settingsSections = [
-  {
-    title: "Account",
-    items: [
-      { icon: User, label: "Profile", desc: "Manage your account" },
-      { icon: Shield, label: "Privacy & Security", desc: "Password, 2FA" },
-      { icon: Bell, label: "Notifications", desc: "Push & email alerts" },
-    ],
-  },
-  {
-    title: "Data",
-    items: [
-      { icon: Download, label: "Backup to Google Drive", desc: "Auto-sync your data" },
-      { icon: FileText, label: "Export as PDF", desc: "Download expense reports" },
-    ],
-  },
-  {
-    title: "Groups",
-    items: [
-      { icon: Share2, label: "Invite Members", desc: "Share invite link or code" },
-      { icon: Lock, label: "Admin Settings", desc: "Manage project roles" },
-    ],
-  },
-  {
-    title: "Support",
-    items: [
-      { icon: HelpCircle, label: "Help & FAQ", desc: "Get help" },
-    ],
-  },
-];
+import { useAuth } from "@/contexts/AuthContext";
+import { useIsAdmin } from "@/hooks/use-admin";
+import { useIsNative } from "@/hooks/use-platform";
+import { useNavigate } from "react-router-dom";
 
 export default function SettingsPage() {
+  const { user, signOut } = useAuth();
+  const { isAdmin } = useIsAdmin();
+  const isNative = useIsNative();
+  const navigate = useNavigate();
+
+  const settingsSections = [
+    {
+      title: "Account",
+      items: [
+        { icon: User, label: "Profile", desc: "Manage your account" },
+        { icon: Shield, label: "Privacy & Security", desc: "Password, 2FA" },
+        { icon: Bell, label: "Notifications", desc: "Push & email alerts" },
+      ],
+    },
+    {
+      title: "Data",
+      items: [
+        { icon: Download, label: "Backup to Google Drive", desc: "Auto-sync your data" },
+        { icon: FileText, label: "Export as PDF", desc: "Download expense reports", action: () => navigate("/export") },
+      ],
+    },
+    {
+      title: "Groups",
+      items: [
+        { icon: Share2, label: "Invite Members", desc: "Share invite link or code" },
+        { icon: Lock, label: "Admin Settings", desc: "Manage project roles" },
+        // Admin dashboard link — web only, admin only
+        ...(!isNative && isAdmin
+          ? [{ icon: ShieldCheck, label: "Admin Dashboard", desc: "Manage users & approvals", action: () => navigate("/admin") }]
+          : []),
+      ],
+    },
+    {
+      title: "Support",
+      items: [
+        { icon: HelpCircle, label: "Help & FAQ", desc: "Get help" },
+      ],
+    },
+  ];
+
+  const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || "User";
+  const email = user?.email || "";
+  const initial = (displayName || email || "U")[0].toUpperCase();
+
   return (
     <div className="px-4 pt-12 space-y-6 pb-4">
       <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
@@ -47,11 +64,11 @@ export default function SettingsPage() {
         className="glass-card rounded-2xl p-4 flex items-center gap-3"
       >
         <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold text-lg">
-          A
+          {initial}
         </div>
         <div className="flex-1">
-          <p className="font-semibold">Arjun Sharma</p>
-          <p className="text-xs text-muted-foreground">arjun@gmail.com</p>
+          <p className="font-semibold">{displayName}</p>
+          <p className="text-xs text-muted-foreground">{email}</p>
         </div>
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </motion.div>
@@ -67,9 +84,10 @@ export default function SettingsPage() {
             {section.title}
           </h3>
           <div className="glass-card rounded-2xl overflow-hidden divide-y divide-border">
-            {section.items.map((item) => (
+            {section.items.map((item: any) => (
               <button
                 key={item.label}
+                onClick={item.action}
                 className="w-full flex items-center gap-3 p-3.5 hover:bg-secondary/50 transition-colors text-left"
               >
                 <div className="h-9 w-9 rounded-xl bg-secondary flex items-center justify-center">
@@ -91,6 +109,7 @@ export default function SettingsPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.4 }}
+        onClick={signOut}
         className="w-full glass-card rounded-2xl p-3.5 flex items-center justify-center gap-2 text-destructive font-medium text-sm"
       >
         <LogOut className="h-4 w-4" />
