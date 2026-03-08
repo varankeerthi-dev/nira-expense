@@ -29,13 +29,19 @@ const incomeSources = [
 ];
 
 export default function Expenses() {
-  const [activeTab, setActiveTab] = useState<"expense" | "income">("expense");
+  const location = useLocation();
+  const prefill = (location.state as any)?.prefill;
+
+  const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
   const [customSources, setCustomSources] = useState<{ value: string; label: string }[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
+  const [title, setTitle] = useState(prefill?.title || "");
+  const [amount, setAmount] = useState(prefill?.amount?.toString() || "");
+  const [date, setDate] = useState(prefill?.date || "");
 
   const allExpenseCategories = [...expenseCategories, ...customCategories];
   const allIncomeSources = [...incomeSources, ...customSources];
