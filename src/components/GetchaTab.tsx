@@ -198,7 +198,7 @@ export function GetchaTab() {
             <div className="space-y-1.5">
               <Slider
                 defaultValue={[statusToSlider(txn.lent_status)]}
-                onValueCommit={(val) => handleStatusChange(txn, val)}
+                onValueCommit={(val) => handleSliderCommit(txn, val)}
                 max={100}
                 step={1}
                 className="w-full"
