@@ -85,6 +85,20 @@ export default function TransactionHistory() {
         </div>
       </div>
 
+      {/* Project Filter Badge */}
+      {filteredProject && (
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary/10 border border-primary/20">
+          <span className="text-base">{filteredProject.emoji}</span>
+          <span className="font-medium text-sm flex-1">{filteredProject.name}</span>
+          <button
+            onClick={() => setSearchParams({})}
+            className="h-5 w-5 rounded-full bg-muted flex items-center justify-center"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
       {/* Tab Switcher */}
       <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
         <button
