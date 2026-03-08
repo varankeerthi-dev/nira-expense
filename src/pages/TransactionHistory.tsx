@@ -59,9 +59,14 @@ export default function TransactionHistory() {
           <ArrowLeft className="h-4 w-4 text-muted-foreground" />
         </Link>
         <h1 className="text-xl font-bold">Transactions</h1>
-        {loading && !isPreview && (
-          <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin ml-auto" />
-        )}
+        <div className="ml-auto flex items-center gap-2">
+          {loading && !isPreview && (
+            <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+          )}
+          <Link to="/calendar" className="h-9 w-9 rounded-full bg-card border border-border flex items-center justify-center">
+            <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+          </Link>
+        </div>
       </div>
 
       {/* Tab Switcher */}
