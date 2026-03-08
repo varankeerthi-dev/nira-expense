@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { useApprovalStatus } from "@/hooks/use-approval";
 import { AppLayout } from "@/components/AppLayout";
 import Home from "@/pages/Home";
 import Expenses from "@/pages/Expenses";
@@ -12,6 +13,7 @@ import SettingsPage from "@/pages/SettingsPage";
 import TransactionHistory from "@/pages/TransactionHistory";
 import SmsTransactions from "@/pages/SmsTransactions";
 import AdminDashboard from "@/pages/AdminDashboard";
+import PendingApproval from "@/pages/PendingApproval";
 import Login from "@/pages/Login";
 import NotFound from "./pages/NotFound";
 
