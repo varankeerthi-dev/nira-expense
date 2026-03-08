@@ -4,7 +4,7 @@
 /* Override DM Sans for currency symbols — Roboto renders ₹ better */
 @font-face {
   font-family: 'DM Sans';
-  src: url('https://fonts.gstatic.com/s/roboto/v30/KFOmCnqEu92Fr1Mu4mxP.ttf') format('truetype');
+  src: url('/fonts/roboto-regular.ttf') format('truetype');
   unicode-range: U+20A0-20CF; /* Currency symbols block (₹ ₨ € £ ₩ etc.) */
   font-weight: 100 900;
   font-style: normal;
