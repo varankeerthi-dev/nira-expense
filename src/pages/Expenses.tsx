@@ -15,6 +15,10 @@ const expenseCategories = [
   { value: "entertainment", label: "🎬 Entertainment" },
   { value: "supplies", label: "📦 Supplies" },
   { value: "software", label: "🛠️ Software" },
+  { value: "lent-friend", label: "🤝 Lent to Friend" },
+  { value: "lent-dinner", label: "🍕 Paid Their Dinner" },
+  { value: "lent-tickets", label: "🎬 Paid Their Tickets" },
+  { value: "lent-other", label: "💸 Lent - Other" },
   { value: "other", label: "📋 Other" },
 ];
 
@@ -42,6 +46,7 @@ export default function Expenses() {
   const [title, setTitle] = useState(prefill?.title || "");
   const [amount, setAmount] = useState(prefill?.amount?.toString() || "");
   const [date, setDate] = useState(prefill?.date || "");
+  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash">("upi");
 
   const allExpenseCategories = [...expenseCategories, ...customCategories];
   const allIncomeSources = [...incomeSources, ...customSources];
@@ -128,6 +133,29 @@ export default function Expenses() {
             placeholder="0"
             className="mt-1.5 rounded-xl text-2xl font-bold h-14"
           />
+          {/* UPI / Cash Toggle */}
+          <div className="mt-2 flex items-center gap-2 p-1 rounded-xl bg-secondary w-fit">
+            <button
+              onClick={() => setPaymentMethod("upi")}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                paymentMethod === "upi"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              📱 UPI
+            </button>
+            <button
+              onClick={() => setPaymentMethod("cash")}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                paymentMethod === "cash"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              💵 Cash
+            </button>
+          </div>
         </div>
 
         {/* Date (show if pre-filled from SMS) */}

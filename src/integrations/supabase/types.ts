@@ -158,7 +158,9 @@ export type Database = {
           created_at: string
           date: string
           id: string
+          lent_status: string | null
           notes: string | null
+          payment_method: string
           project_id: string | null
           title: string
           type: string
@@ -172,7 +174,9 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          lent_status?: string | null
           notes?: string | null
+          payment_method?: string
           project_id?: string | null
           title: string
           type: string
@@ -186,7 +190,9 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          lent_status?: string | null
           notes?: string | null
+          payment_method?: string
           project_id?: string | null
           title?: string
           type?: string
