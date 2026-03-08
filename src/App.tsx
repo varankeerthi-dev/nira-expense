@@ -18,6 +18,8 @@ import CalendarView from "@/pages/CalendarView";
 import SmsTransactions from "@/pages/SmsTransactions";
 import AdminDashboard from "@/pages/AdminDashboard";
 import ExportPage from "@/pages/ExportPage";
+import ProfilePage from "@/pages/ProfilePage";
+import NotificationsPage from "@/pages/NotificationsPage";
 import ProjectMembers from "@/pages/ProjectMembers";
 import JoinProject from "@/pages/JoinProject";
 import { RestorePrompt } from "@/components/RestorePrompt";
@@ -62,6 +64,8 @@ function ProtectedRoutes() {
           <Route path="/transactions" element={<TransactionHistory />} />
           <Route path="/calendar" element={<CalendarView />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/sms" element={<SmsTransactions />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/export" element={<ExportPage />} />
