@@ -100,7 +100,7 @@ export default function Home() {
           </button>
         </div>
         <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
-          {projects ? (
+          {projects.length > 0 ? (
             projects.map((project, i) => (
               <motion.div
                 key={project.id}
@@ -119,23 +119,7 @@ export default function Home() {
               </motion.div>
             ))
           ) : (
-            mockProjects.map((project, i) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.08 }}
-                onClick={() => navigate(`/transactions?project=${project.id}`)}
-                className="glass-card rounded-2xl p-4 min-w-[150px] flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
-              >
-                <span className="text-2xl">{project.emoji}</span>
-                <p className="font-semibold text-sm mt-2 truncate">{project.name}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{project.members} members</p>
-                <p className="text-sm font-bold mt-2" style={{ color: `hsl(${project.color})` }}>
-                  {formatINR(project.totalSpent)}
-                </p>
-              </motion.div>
-            ))
+            <p className="text-sm text-muted-foreground py-4">No projects yet. Create one to get started!</p>
           )}
         </div>
       </div>
