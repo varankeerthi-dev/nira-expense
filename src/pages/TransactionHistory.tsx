@@ -151,15 +151,10 @@ export default function TransactionHistory() {
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
           <div className="space-y-2">
             {txns.map((item: any, i: number) => {
-              const isReal = hasAnyRealData;
-              const icon = isReal
-                ? (categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰"))
-                : item.icon;
-              const projectName = isReal ? (item.project_name || "Personal") : item.projectName;
-              const subText = isReal
-                ? `${projectName} · ${item.category || item.source || ""}`
-                : `${projectName} · ${item.category || item.source}`;
-              const addedBy = isReal ? (item.added_by || "You") : (item.paidBy || "You");
+              const icon = categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰");
+              const projectName = item.project_name || "Personal";
+              const subText = `${projectName} · ${item.category || item.source || ""}`;
+              const addedBy = item.added_by || "You";
 
               return (
                 <motion.div
