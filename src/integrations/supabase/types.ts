@@ -90,6 +90,8 @@ export type Database = {
           is_approved: boolean
           last_backup_at: string | null
           last_device_id: string | null
+          nickname: string | null
+          preferred_currency: string
           updated_at: string
           user_id: string
         }
@@ -102,6 +104,8 @@ export type Database = {
           is_approved?: boolean
           last_backup_at?: string | null
           last_device_id?: string | null
+          nickname?: string | null
+          preferred_currency?: string
           updated_at?: string
           user_id: string
         }
@@ -114,6 +118,8 @@ export type Database = {
           is_approved?: boolean
           last_backup_at?: string | null
           last_device_id?: string | null
+          nickname?: string | null
+          preferred_currency?: string
           updated_at?: string
           user_id?: string
         }
