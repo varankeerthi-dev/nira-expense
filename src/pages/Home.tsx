@@ -149,7 +149,7 @@ export default function Home() {
           </Link>
         </div>
         <div className="space-y-2">
-          {expenses ? (
+          {expenses.length > 0 ? (
             expenses.slice(0, 4).map((txn, i) => (
               <motion.div
                 key={txn.id}
@@ -174,29 +174,6 @@ export default function Home() {
               </motion.div>
             ))
           ) : (
-            recentExpenses.slice(0, 4).map((expense, i) => (
-              <motion.div
-                key={expense.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + i * 0.05 }}
-                className="glass-card rounded-xl p-3 flex items-center gap-3"
-              >
-                <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
-                  {expense.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{expense.title}</p>
-                  <p className="text-xs text-muted-foreground">{expense.projectName} · {expense.date}</p>
-                </div>
-                <div className="flex flex-col items-end gap-0.5">
-                  <p className="font-semibold text-sm expense-amount-negative">-{formatINR(expense.amount)}</p>
-                  <p className="text-[9px] text-muted-foreground">{expense.paidBy}</p>
-                </div>
-              </motion.div>
-            ))
-          )}
-          {expenses && expenses.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">No expenses this month</p>
           )}
         </div>
