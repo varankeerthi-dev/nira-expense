@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown } from "lucide-react";
-import { projects } from "@/lib/mock-data";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,6 +51,17 @@ export default function Expenses() {
   const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [dbProjects, setDbProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("user_projects")
+      .select("id, name, emoji")
+      .then(({ data }) => {
+        if (data) setDbProjects(data);
+      });
+  }, [user]);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
   const [customSources, setCustomSources] = useState<{ value: string; label: string }[]>([]);
   const [newCategory, setNewCategory] = useState("");
@@ -68,7 +78,7 @@ export default function Expenses() {
 
   const allExpenseCategories = [...expenseCategories, ...customCategories];
   const allIncomeSources = [...incomeSources, ...customSources];
-  const selectedProjectData = projects.find((p) => p.id === selectedProject);
+  const selectedProjectData = dbProjects.find((p) => p.id === selectedProject);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -242,7 +252,7 @@ export default function Expenses() {
             </div>
           ) : (
             <div className="mt-1 grid grid-cols-3 gap-1">
-              {projects.map((p) => (
+              {dbProjects.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => setSelectedProject(p.id)}
