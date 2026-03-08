@@ -1,4 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+/* Use Roboto for currency symbols (₹ renders better) */
+@font-face {
+  font-family: 'CurrencySymbol';
+  src: local('Roboto');
+  unicode-range: U+20B9, U+20A8; /* ₹ and ₨ */
+}
 
 @tailwind base;
 @tailwind components;
@@ -104,5 +112,8 @@
   }
   .expense-amount-negative {
     color: hsl(var(--expense-outcome));
+  }
+  .font-currency {
+    font-family: 'Roboto', sans-serif;
   }
 }
