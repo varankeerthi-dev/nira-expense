@@ -1,10 +1,11 @@
 import { motion } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera } from "lucide-react";
-import { projects as mockProjects, recentExpenses, recentIncomes, formatINR, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
+import { projects as mockProjects, recentExpenses, recentIncomes, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 import { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { format } from "date-fns";
