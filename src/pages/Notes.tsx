@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { StickyNote, HandCoins, Wallet } from "lucide-react";
 import { GetchaTab } from "@/components/GetchaTab";
 import { IOweTab } from "@/components/IOweTab";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { format } from "date-fns";
 
-// Notes entered in expense entries show up here
-const expenseNotes = [
-  { id: "1", expenseTitle: "Team Lunch", category: "Food", note: "Client meeting lunch at Taj", date: "Today", icon: "🍽️" },
-  { id: "2", expenseTitle: "Electricity Bill", category: "Utilities", note: "March billing cycle, paid via BBPS", date: "Today", icon: "⚡" },
-  { id: "3", expenseTitle: "Uber Ride", category: "Transport", note: "Airport pickup for Rahul", date: "Yesterday", icon: "🚗" },
-  { id: "5", expenseTitle: "Groceries", category: "Food", note: "Weekly groceries from BigBasket", date: "Mar 6", icon: "🛒" },
-  { id: "7", expenseTitle: "Freelance Tools", category: "Software", note: "Annual Figma subscription renewal", date: "Mar 5", icon: "🛠️" },
-];
+const categoryIcons: Record<string, string> = {
+  food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
+  supplies: "📦", software: "🛠️", other: "📋",
+  salary: "💰", freelance: "💼", investment: "📈", business: "🚀", gift: "🎁",
+};
 
 const tabs = [
   { key: "notes" as const, label: "Notes", icon: StickyNote },
