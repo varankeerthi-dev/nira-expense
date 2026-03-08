@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { StickyNote } from "lucide-react";
-import { recentExpenses } from "@/lib/mock-data";
+import { StickyNote, HandCoins } from "lucide-react";
+import { GetchaTab } from "@/components/GetchaTab";
 
 // Notes entered in expense entries show up here
 const expenseNotes = [
@@ -12,41 +13,77 @@ const expenseNotes = [
 ];
 
 export default function Notes() {
+  const [activeTab, setActiveTab] = useState<"notes" | "getcha">("notes");
+
   return (
     <div className="px-4 pt-12 space-y-5 pb-24">
-      <h1 className="text-2xl font-bold tracking-tight">Notes</h1>
-      <p className="text-sm text-muted-foreground">Notes from your expense entries</p>
+      <h1 className="text-2xl font-bold tracking-tight">
+        {activeTab === "notes" ? "Notes" : "Getcha 💸"}
+      </h1>
 
-      <div className="space-y-2.5">
-        {expenseNotes.map((note, i) => (
-          <motion.div
-            key={note.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-            className="glass-card rounded-xl p-4 space-y-2"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg bg-secondary flex items-center justify-center text-lg">
-                {note.icon}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm">{note.expenseTitle}</p>
-                <p className="text-[10px] text-muted-foreground">{note.category} · {note.date}</p>
-              </div>
-              <StickyNote className="h-4 w-4 text-muted-foreground" />
-            </div>
-            <p className="text-sm text-foreground/80 pl-[46px]">{note.note}</p>
-          </motion.div>
-        ))}
+      {/* Tab Switcher */}
+      <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
+        <button
+          onClick={() => setActiveTab("notes")}
+          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+            activeTab === "notes"
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground"
+          }`}
+        >
+          <StickyNote className="h-4 w-4" />
+          Notes
+        </button>
+        <button
+          onClick={() => setActiveTab("getcha")}
+          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+            activeTab === "getcha"
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground"
+          }`}
+        >
+          <HandCoins className="h-4 w-4" />
+          Getcha
+        </button>
       </div>
 
-      {expenseNotes.length === 0 && (
-        <div className="text-center py-16 text-muted-foreground">
-          <StickyNote className="h-10 w-10 mx-auto mb-3 opacity-40" />
-          <p className="text-sm">No notes yet</p>
-          <p className="text-xs mt-1">Add notes when creating expenses</p>
-        </div>
+      {activeTab === "notes" ? (
+        <>
+          <p className="text-sm text-muted-foreground">Notes from your expense entries</p>
+          <div className="space-y-2.5">
+            {expenseNotes.map((note, i) => (
+              <motion.div
+                key={note.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                className="glass-card rounded-xl p-4 space-y-2"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="h-9 w-9 rounded-lg bg-secondary flex items-center justify-center text-lg">
+                    {note.icon}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm">{note.expenseTitle}</p>
+                    <p className="text-[10px] text-muted-foreground">{note.category} · {note.date}</p>
+                  </div>
+                  <StickyNote className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <p className="text-sm text-foreground/80 pl-[46px]">{note.note}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          {expenseNotes.length === 0 && (
+            <div className="text-center py-16 text-muted-foreground">
+              <StickyNote className="h-10 w-10 mx-auto mb-3 opacity-40" />
+              <p className="text-sm">No notes yet</p>
+              <p className="text-xs mt-1">Add notes when creating expenses</p>
+            </div>
+          )}
+        </>
+      ) : (
+        <GetchaTab />
       )}
     </div>
   );
