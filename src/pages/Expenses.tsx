@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Upload, X, Check } from "lucide-react";
+import { Plus, Upload, X, Check, TrendingDown, TrendingUp } from "lucide-react";
 import { projects } from "@/lib/mock-data";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const defaultCategories = [
+const expenseCategories = [
   { value: "food", label: "🍽️ Food" },
   { value: "transport", label: "🚗 Transport" },
   { value: "utilities", label: "⚡ Utilities" },
@@ -17,14 +17,27 @@ const defaultCategories = [
   { value: "other", label: "📋 Other" },
 ];
 
+const incomeSources = [
+  { value: "salary", label: "💰 Salary" },
+  { value: "freelance", label: "💼 Freelance" },
+  { value: "investment", label: "📈 Investment" },
+  { value: "business", label: "🚀 Business" },
+  { value: "gift", label: "🎁 Gift" },
+  { value: "refund", label: "🔄 Refund" },
+  { value: "other", label: "📋 Other" },
+];
+
 export default function Expenses() {
+  const [activeTab, setActiveTab] = useState<"expense" | "income">("expense");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
+  const [customSources, setCustomSources] = useState<{ value: string; label: string }[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
 
-  const allCategories = [...defaultCategories, ...customCategories];
+  const allExpenseCategories = [...expenseCategories, ...customCategories];
+  const allIncomeSources = [...incomeSources, ...customSources];
   const selectedProjectData = projects.find((p) => p.id === selectedProject);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -34,10 +47,25 @@ export default function Expenses() {
   };
 
   const handleSubmit = () => {
-    // Reset form
     setSelectedProject(null);
     setUploadedFile(null);
   };
+
+  const handleAddCustom = () => {
+    if (newCategory.trim()) {
+      const val = newCategory.trim().toLowerCase().replace(/[^a-z]/g, "");
+      const entry = { value: val || `custom-${Date.now()}`, label: newCategory.trim() };
+      if (activeTab === "expense") {
+        setCustomCategories((prev) => [...prev, entry]);
+      } else {
+        setCustomSources((prev) => [...prev, entry]);
+      }
+      setNewCategory("");
+      setShowNewCategory(false);
+    }
+  };
+
+  const categories = activeTab === "expense" ? allExpenseCategories : allIncomeSources;
 
   return (
     <div className="px-4 pt-10 pb-24">
@@ -46,12 +74,39 @@ export default function Expenses() {
         animate={{ opacity: 1, y: 0 }}
         className="space-y-5"
       >
-        <h1 className="text-2xl font-bold tracking-tight">Add Expense</h1>
+        {/* Tab Switcher */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
+          <button
+            onClick={() => { setActiveTab("expense"); setShowNewCategory(false); }}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+              activeTab === "expense"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground"
+            }`}
+          >
+            <TrendingDown className="h-4 w-4" />
+            Expense
+          </button>
+          <button
+            onClick={() => { setActiveTab("income"); setShowNewCategory(false); }}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+              activeTab === "income"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground"
+            }`}
+          >
+            <TrendingUp className="h-4 w-4" />
+            Income
+          </button>
+        </div>
 
         {/* Title */}
         <div>
           <label className="text-sm font-medium text-muted-foreground">Title</label>
-          <Input placeholder="e.g. Team Lunch" className="mt-1.5 rounded-xl" />
+          <Input
+            placeholder={activeTab === "expense" ? "e.g. Team Lunch" : "e.g. Monthly Salary"}
+            className="mt-1.5 rounded-xl"
+          />
         </div>
 
         {/* Amount */}
@@ -96,15 +151,17 @@ export default function Expenses() {
           </div>
         </div>
 
-        {/* Category */}
+        {/* Category / Source */}
         <div>
-          <label className="text-sm font-medium text-muted-foreground">Category</label>
+          <label className="text-sm font-medium text-muted-foreground">
+            {activeTab === "expense" ? "Category" : "Source"}
+          </label>
           <Select>
             <SelectTrigger className="mt-1.5 rounded-xl">
-              <SelectValue placeholder="Select category" />
+              <SelectValue placeholder={activeTab === "expense" ? "Select category" : "Select source"} />
             </SelectTrigger>
             <SelectContent>
-              {allCategories.map((cat) => (
+              {categories.map((cat) => (
                 <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
               ))}
             </SelectContent>
@@ -114,29 +171,17 @@ export default function Expenses() {
               onClick={() => setShowNewCategory(true)}
               className="mt-1.5 text-xs text-primary font-medium flex items-center gap-1"
             >
-              <Plus className="h-3 w-3" /> Add custom category
+              <Plus className="h-3 w-3" /> Add custom {activeTab === "expense" ? "category" : "source"}
             </button>
           ) : (
             <div className="mt-1.5 flex gap-2">
               <Input
-                placeholder="e.g. 🎓 Education"
+                placeholder={activeTab === "expense" ? "e.g. 🎓 Education" : "e.g. 🏠 Rent Income"}
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
                 className="rounded-xl text-sm h-9"
               />
-              <Button
-                size="sm"
-                variant="secondary"
-                className="rounded-xl h-9 shrink-0"
-                onClick={() => {
-                  if (newCategory.trim()) {
-                    const val = newCategory.trim().toLowerCase().replace(/[^a-z]/g, "");
-                    setCustomCategories((prev) => [...prev, { value: val || `custom-${Date.now()}`, label: newCategory.trim() }]);
-                    setNewCategory("");
-                    setShowNewCategory(false);
-                  }
-                }}
-              >
+              <Button size="sm" variant="secondary" className="rounded-xl h-9 shrink-0" onClick={handleAddCustom}>
                 Add
               </Button>
               <Button
@@ -155,14 +200,16 @@ export default function Expenses() {
         <div>
           <label className="text-sm font-medium text-muted-foreground">Notes</label>
           <Textarea
-            placeholder="Add any notes about this expense..."
+            placeholder={activeTab === "expense" ? "Add any notes about this expense..." : "Add any notes about this income..."}
             className="mt-1.5 rounded-xl min-h-[70px] resize-none"
           />
         </div>
 
-        {/* Upload Bill */}
+        {/* Upload Bill (expense only) / Upload Proof (income) */}
         <div>
-          <label className="text-sm font-medium text-muted-foreground">Upload Bill</label>
+          <label className="text-sm font-medium text-muted-foreground">
+            {activeTab === "expense" ? "Upload Bill" : "Upload Proof"}
+          </label>
           <div className="mt-1.5">
             {uploadedFile ? (
               <div className="flex items-center gap-2 p-3 rounded-xl bg-secondary border border-border">
@@ -178,7 +225,9 @@ export default function Expenses() {
             ) : (
               <label className="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-dashed border-border hover:border-primary/40 cursor-pointer transition-colors">
                 <Upload className="h-6 w-6 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">Tap to upload receipt or bill</span>
+                <span className="text-xs text-muted-foreground">
+                  {activeTab === "expense" ? "Tap to upload receipt or bill" : "Tap to upload payment proof"}
+                </span>
                 <input
                   type="file"
                   accept="image/*,.pdf"
@@ -192,7 +241,7 @@ export default function Expenses() {
 
         {/* Submit */}
         <Button className="w-full rounded-xl h-12 text-base font-semibold" onClick={handleSubmit}>
-          Add Expense
+          {activeTab === "expense" ? "Add Expense" : "Add Income"}
         </Button>
       </motion.div>
     </div>

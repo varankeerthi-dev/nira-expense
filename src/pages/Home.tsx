@@ -1,11 +1,15 @@
 import { motion } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet } from "lucide-react";
-import { projects, recentExpenses, formatINR, monthlyData, categoryData } from "@/lib/mock-data";
+import { projects, recentExpenses, recentIncomes, formatINR, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
 import { Link } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
+import { useState } from "react";
 
 export default function Home() {
-  const totalBalance = 109400;
+  const totalExpense = 109400;
+  const totalIncome = 185000;
+  const netBalance = totalIncome - totalExpense;
+  const [dashboardView, setDashboardView] = useState<"expense" | "income">("expense");
 
   return (
     <div className="px-4 pt-12 space-y-6 pb-24">
@@ -29,16 +33,16 @@ export default function Home() {
       >
         <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-primary-foreground/10 -translate-y-8 translate-x-8" />
         <div className="absolute bottom-0 left-0 w-24 h-24 rounded-full bg-primary-foreground/5 translate-y-6 -translate-x-6" />
-        <p className="text-sm opacity-80 mb-1">Total This Month</p>
-        <p className="text-3xl font-bold tracking-tight">{formatINR(totalBalance)}</p>
+        <p className="text-sm opacity-80 mb-1">Net Balance This Month</p>
+        <p className="text-3xl font-bold tracking-tight">{formatINR(netBalance)}</p>
         <div className="flex gap-4 mt-4">
           <div className="flex-1 bg-primary-foreground/15 rounded-xl p-3">
             <p className="text-[10px] uppercase tracking-wider opacity-70">Income</p>
-            <p className="text-lg font-semibold">{formatINR(185000)}</p>
+            <p className="text-lg font-semibold">{formatINR(totalIncome)}</p>
           </div>
           <div className="flex-1 bg-primary-foreground/15 rounded-xl p-3">
             <p className="text-[10px] uppercase tracking-wider opacity-70">Spent</p>
-            <p className="text-lg font-semibold">{formatINR(totalBalance)}</p>
+            <p className="text-lg font-semibold">{formatINR(totalExpense)}</p>
           </div>
         </div>
       </motion.div>
@@ -80,7 +84,7 @@ export default function Home() {
           </Link>
         </div>
         <div className="space-y-2">
-          {recentExpenses.slice(0, 5).map((expense, i) => (
+          {recentExpenses.slice(0, 4).map((expense, i) => (
             <motion.div
               key={expense.id}
               initial={{ opacity: 0, y: 10 }}
@@ -93,13 +97,39 @@ export default function Home() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{expense.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {expense.projectName} · {expense.date}
-                </p>
+                <p className="text-xs text-muted-foreground">{expense.projectName} · {expense.date}</p>
               </div>
-              <p className="font-semibold text-sm expense-amount-negative">
-                -{formatINR(expense.amount)}
-              </p>
+              <p className="font-semibold text-sm expense-amount-negative">-{formatINR(expense.amount)}</p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+
+      {/* Recent Income */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-semibold">Recent Income</h2>
+          <Link to="/expenses" className="text-sm text-primary font-medium flex items-center gap-1">
+            See all <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <div className="space-y-2">
+          {recentIncomes.slice(0, 4).map((income, i) => (
+            <motion.div
+              key={income.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 + i * 0.05 }}
+              className="glass-card rounded-xl p-3 flex items-center gap-3"
+            >
+              <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
+                {income.icon}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm truncate">{income.title}</p>
+                <p className="text-xs text-muted-foreground">{income.projectName} · {income.date}</p>
+              </div>
+              <p className="font-semibold text-sm text-primary">+{formatINR(income.amount)}</p>
             </motion.div>
           ))}
         </div>
@@ -109,29 +139,83 @@ export default function Home() {
       <div className="space-y-4">
         <h2 className="text-lg font-semibold">Dashboard</h2>
 
+        {/* Dashboard Tab Switcher */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
+          <button
+            onClick={() => setDashboardView("expense")}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
+              dashboardView === "expense"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground"
+            }`}
+          >
+            <TrendingDown className="h-4 w-4" />
+            Expenses
+          </button>
+          <button
+            onClick={() => setDashboardView("income")}
+            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
+              dashboardView === "income"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground"
+            }`}
+          >
+            <TrendingUp className="h-4 w-4" />
+            Income
+          </button>
+        </div>
+
         {/* Stats Row */}
         <div className="grid grid-cols-3 gap-3">
-          {[
-            { label: "This Month", value: formatINR(22400), icon: Wallet, trend: null },
-            { label: "vs Last Month", value: "-42%", icon: TrendingDown, trend: "down" },
-            { label: "Avg/Day", value: formatINR(2800), icon: TrendingUp, trend: "up" },
-          ].map((stat, i) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 + i * 0.08 }}
-              className="glass-card rounded-2xl p-3 text-center"
-            >
-              <stat.icon
-                className={`h-5 w-5 mx-auto mb-1.5 ${
-                  stat.trend === "down" ? "expense-amount-positive" : stat.trend === "up" ? "text-accent" : "text-primary"
-                }`}
-              />
-              <p className="text-base font-bold">{stat.value}</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">{stat.label}</p>
-            </motion.div>
-          ))}
+          {dashboardView === "expense" ? (
+            <>
+              {[
+                { label: "This Month", value: formatINR(22400), icon: Wallet, trend: null },
+                { label: "vs Last Month", value: "-42%", icon: TrendingDown, trend: "down" },
+                { label: "Avg/Day", value: formatINR(2800), icon: TrendingUp, trend: "up" },
+              ].map((stat, i) => (
+                <motion.div
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 + i * 0.08 }}
+                  className="glass-card rounded-2xl p-3 text-center"
+                >
+                  <stat.icon
+                    className={`h-5 w-5 mx-auto mb-1.5 ${
+                      stat.trend === "down" ? "expense-amount-positive" : stat.trend === "up" ? "text-accent" : "text-primary"
+                    }`}
+                  />
+                  <p className="text-base font-bold">{stat.value}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{stat.label}</p>
+                </motion.div>
+              ))}
+            </>
+          ) : (
+            <>
+              {[
+                { label: "This Month", value: formatINR(185000), icon: Wallet, trend: null },
+                { label: "vs Last Month", value: "+5.7%", icon: TrendingUp, trend: "up" },
+                { label: "Avg/Day", value: formatINR(23125), icon: TrendingUp, trend: "up" },
+              ].map((stat, i) => (
+                <motion.div
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 + i * 0.08 }}
+                  className="glass-card rounded-2xl p-3 text-center"
+                >
+                  <stat.icon
+                    className={`h-5 w-5 mx-auto mb-1.5 ${
+                      stat.trend === "up" ? "text-primary" : "text-accent"
+                    }`}
+                  />
+                  <p className="text-base font-bold">{stat.value}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{stat.label}</p>
+                </motion.div>
+              ))}
+            </>
+          )}
         </div>
 
         {/* Monthly Chart */}
@@ -141,9 +225,11 @@ export default function Home() {
           transition={{ delay: 0.4 }}
           className="glass-card rounded-2xl p-4"
         >
-          <h3 className="font-semibold text-sm mb-4">Monthly Spending</h3>
+          <h3 className="font-semibold text-sm mb-4">
+            {dashboardView === "expense" ? "Monthly Spending" : "Monthly Income"}
+          </h3>
           <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={monthlyData} barCategoryGap="25%">
+            <BarChart data={dashboardView === "expense" ? monthlyData : monthlyIncomeData} barCategoryGap="25%">
               <XAxis
                 dataKey="month"
                 axisLine={false}
@@ -152,10 +238,13 @@ export default function Home() {
               />
               <YAxis hide />
               <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
-                {monthlyData.map((_, i) => (
+                {(dashboardView === "expense" ? monthlyData : monthlyIncomeData).map((_, i, arr) => (
                   <Cell
                     key={i}
-                    fill={i === monthlyData.length - 1 ? "hsl(162, 63%, 41%)" : "hsl(150, 15%, 90%)"}
+                    fill={i === arr.length - 1
+                      ? dashboardView === "expense" ? "hsl(162, 63%, 41%)" : "hsl(38, 92%, 50%)"
+                      : "hsl(150, 15%, 90%)"
+                    }
                   />
                 ))}
               </Bar>
@@ -163,20 +252,22 @@ export default function Home() {
           </ResponsiveContainer>
         </motion.div>
 
-        {/* Category Breakdown */}
+        {/* Category / Source Breakdown */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
           className="glass-card rounded-2xl p-4"
         >
-          <h3 className="font-semibold text-sm mb-4">By Category</h3>
+          <h3 className="font-semibold text-sm mb-4">
+            {dashboardView === "expense" ? "By Category" : "By Source"}
+          </h3>
           <div className="flex items-center gap-4">
             <div className="w-28 h-28">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={categoryData}
+                    data={dashboardView === "expense" ? categoryData : incomeSourceData}
                     cx="50%"
                     cy="50%"
                     innerRadius={30}
@@ -185,7 +276,7 @@ export default function Home() {
                     strokeWidth={2}
                     stroke="hsl(0, 0%, 100%)"
                   >
-                    {categoryData.map((entry, i) => (
+                    {(dashboardView === "expense" ? categoryData : incomeSourceData).map((entry, i) => (
                       <Cell key={i} fill={entry.color} />
                     ))}
                   </Pie>
@@ -193,7 +284,7 @@ export default function Home() {
               </ResponsiveContainer>
             </div>
             <div className="flex-1 space-y-2">
-              {categoryData.map((cat) => (
+              {(dashboardView === "expense" ? categoryData : incomeSourceData).map((cat) => (
                 <div key={cat.name} className="flex items-center gap-2">
                   <div className="h-2.5 w-2.5 rounded-full" style={{ background: cat.color }} />
                   <span className="text-xs flex-1">{cat.name}</span>
