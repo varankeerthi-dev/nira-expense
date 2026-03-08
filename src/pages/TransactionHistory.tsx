@@ -45,7 +45,7 @@ export default function TransactionHistory() {
 
   // Group real DB transactions by date
   const groupDbTxns = useMemo(() => {
-    const items = tab === "expense" ? dbExpenses : dbIncomes;
+    const items = tab === "expense" ? filteredDbExpenses : filteredDbIncomes;
     const grouped: Record<string, typeof items> = {};
     items.forEach((t) => {
       const dateKey = format(new Date(t.date), "MMM d, yyyy");
