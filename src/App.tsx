@@ -8,6 +8,7 @@ import Home from "@/pages/Home";
 import Expenses from "@/pages/Expenses";
 import Notes from "@/pages/Notes";
 import SettingsPage from "@/pages/SettingsPage";
+import TransactionHistory from "@/pages/TransactionHistory";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
