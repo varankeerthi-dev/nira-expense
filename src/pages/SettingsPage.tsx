@@ -1,13 +1,14 @@
 import { motion } from "framer-motion";
 import {
   User, Shield, Download, FileText, Bell, HelpCircle,
-  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2
+  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useIsNative } from "@/hooks/use-platform";
 import { useNavigate } from "react-router-dom";
 import { useCreateBackup, useLatestBackup, useBackups, useRestoreBackup } from "@/hooks/use-backup";
+import { useCurrency, CURRENCIES, type CurrencyCode } from "@/contexts/CurrencyContext";
 import { format } from "date-fns";
 import { useState } from "react";
 import {
