@@ -79,12 +79,13 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   const currencyInfo = CURRENCIES.find((c) => c.code === currency) || CURRENCIES[0];
 
   const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat(currencyInfo.locale, {
+    const formatted = new Intl.NumberFormat(currencyInfo.locale, {
       style: "currency",
       currency: currencyInfo.code,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
+    return formatted;
   };
 
   return (
