@@ -1,21 +1,19 @@
 import { Home, Receipt, StickyNote, Plus, MessageSquare } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { useState } from "react";
-import { AddExpenseDialog } from "./AddExpenseDialog";
 
 const leftNav = [
   { to: "/", icon: Home, label: "Home" },
-  { to: "/expenses", icon: Receipt, label: "Expenses" },
+  { to: "/notes", icon: StickyNote, label: "Notes" },
 ];
 
 const rightNav = [
-  { to: "/notes", icon: StickyNote, label: "Notes" },
+  { to: "/transactions", icon: Receipt, label: "History" },
   { to: "/sms", icon: MessageSquare, label: "SMS" },
 ];
 
 export function BottomNav() {
-  const [showAdd, setShowAdd] = useState(false);
+  const navigate = useNavigate();
 
   const renderItem = (item: { to: string; icon: React.ElementType; label: string }) => (
     <NavLink
@@ -51,22 +49,19 @@ export function BottomNav() {
   );
 
   return (
-    <>
-      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-xl border-t border-border safe-area-bottom">
-        <div className="flex items-end justify-around h-16 max-w-lg mx-auto px-2 pb-1">
-          {leftNav.map(renderItem)}
-          <div className="flex flex-col items-center -mt-5">
-            <button
-              onClick={() => setShowAdd(true)}
-              className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 transition-transform"
-            >
-              <Plus className="h-7 w-7" strokeWidth={2.5} />
-            </button>
-          </div>
-          {rightNav.map(renderItem)}
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-xl border-t border-border safe-area-bottom">
+      <div className="flex items-end justify-around h-16 max-w-lg mx-auto px-2 pb-1">
+        {leftNav.map(renderItem)}
+        <div className="flex flex-col items-center -mt-5">
+          <button
+            onClick={() => navigate("/expenses")}
+            className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 transition-transform"
+          >
+            <Plus className="h-7 w-7" strokeWidth={2.5} />
+          </button>
         </div>
-      </nav>
-      <AddExpenseDialog open={showAdd} onOpenChange={setShowAdd} />
-    </>
+        {rightNav.map(renderItem)}
+      </div>
+    </nav>
   );
 }
