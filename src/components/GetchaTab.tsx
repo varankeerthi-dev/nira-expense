@@ -53,6 +53,7 @@ export function GetchaTab() {
   const { formatAmount } = useCurrency();
   const [transactions, setTransactions] = useState<LentTransaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pendingChange, setPendingChange] = useState<{ txn: LentTransaction; newStatus: string } | null>(null);
 
   const fetchLentTransactions = async () => {
     if (!user) return;
@@ -74,12 +75,25 @@ export function GetchaTab() {
     fetchLentTransactions();
   }, [user]);
 
-  const handleStatusChange = async (txn: LentTransaction, sliderVal: number[]) => {
+  const handleSliderCommit = (txn: LentTransaction, sliderVal: number[]) => {
     const newStatus = sliderToStatus(sliderVal[0]);
     if (newStatus === txn.lent_status) return;
+    setPendingChange({ txn, newStatus });
+  };
+
+  const confirmStatusMessages: Record<string, { title: string; desc: string }> = {
+    received: { title: "Mark as Received?", desc: "This will add an income entry for the returned amount." },
+    sponsored: { title: "Mark as Sponsored?", desc: "This means you sponsored this — it'll be removed from pending." },
+    never: { title: "Mark as Won't Return?", desc: "This means the money will never come back." },
+    waiting: { title: "Move back to Waiting?", desc: "This will set it back to pending status." },
+  };
+
+  const handleConfirm = async () => {
+    if (!pendingChange) return;
+    const { txn, newStatus } = pendingChange;
+    setPendingChange(null);
 
     if (newStatus === "received") {
-      // Auto-add as income
       const { error: incomeError } = await supabase.from("transactions").insert({
         user_id: user!.id,
         title: `Received: ${txn.title}`,
