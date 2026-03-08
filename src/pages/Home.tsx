@@ -10,6 +10,7 @@ export default function Home() {
   const totalIncome = 185000;
   const netBalance = totalIncome - totalExpense;
   const [dashboardView, setDashboardView] = useState<"expense" | "income">("expense");
+  const navigate = useNavigate();
 
   return (
     <div className="px-4 pt-12 space-y-6 pb-24">
