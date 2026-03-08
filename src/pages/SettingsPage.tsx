@@ -26,6 +26,11 @@ export default function SettingsPage() {
   const { isAdmin } = useIsAdmin();
   const isNative = useIsNative();
   const navigate = useNavigate();
+  const createBackup = useCreateBackup();
+  const { data: latestBackup } = useLatestBackup();
+  const { data: allBackups } = useBackups();
+  const restoreBackup = useRestoreBackup();
+  const [showRestoreDialog, setShowRestoreDialog] = useState(false);
 
   const settingsSections = [
     {
