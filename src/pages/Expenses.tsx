@@ -53,6 +53,7 @@ export default function Expenses() {
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [dbProjects, setDbProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
