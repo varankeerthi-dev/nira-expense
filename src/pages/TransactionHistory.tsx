@@ -25,8 +25,23 @@ export default function TransactionHistory() {
   const [tab, setTab] = useState<"expense" | "income">("expense");
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const monthLabel = format(currentMonth, "MMMM yyyy");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const projectFilter = searchParams.get("project");
 
   const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
+  const { projects: dbProjects } = useRealtimeProjects();
+
+  const filteredProject = dbProjects.find((p) => p.id === projectFilter);
+
+  // Apply project filter
+  const filteredDbExpenses = useMemo(() => 
+    projectFilter ? dbExpenses.filter((t) => t.project_id === projectFilter) : dbExpenses, 
+    [dbExpenses, projectFilter]
+  );
+  const filteredDbIncomes = useMemo(() => 
+    projectFilter ? dbIncomes.filter((t) => t.project_id === projectFilter) : dbIncomes, 
+    [dbIncomes, projectFilter]
+  );
 
   // Group real DB transactions by date
   const groupDbTxns = useMemo(() => {
