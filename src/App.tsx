@@ -21,8 +21,9 @@ const queryClient = new QueryClient();
 
 function ProtectedRoutes() {
   const { user, loading } = useAuth();
+  const { isApproved, loading: approvalLoading } = useApprovalStatus();
 
-  if (loading) {
+  if (loading || approvalLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
@@ -31,6 +32,7 @@ function ProtectedRoutes() {
   }
 
   if (!user) return <Navigate to="/login" replace />;
+  if (!isApproved) return <PendingApproval />;
 
   return (
     <Routes>
