@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown } from "lucide-react";
+import { CreateProjectDialog } from "@/components/CreateProjectDialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,6 +53,7 @@ export default function Expenses() {
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [dbProjects, setDbProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -266,6 +268,13 @@ export default function Expenses() {
                   <span className="font-medium truncate text-[10px]">{p.name}</span>
                 </button>
               ))}
+              <button
+                onClick={() => setCreateProjectOpen(true)}
+                className="flex items-center gap-1 p-1.5 rounded-lg border border-dashed border-border text-muted-foreground hover:border-primary/40 transition-all"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="text-[10px] font-medium">New</span>
+              </button>
             </div>
           )}
         </div>
@@ -397,6 +406,14 @@ export default function Expenses() {
           {saving ? "Saving..." : activeTab === "expense" ? "Add Expense" : "Add Income"}
         </Button>
       </motion.div>
+      <CreateProjectDialog
+        open={createProjectOpen}
+        onOpenChange={setCreateProjectOpen}
+        onCreated={(project) => {
+          setDbProjects((prev) => [...prev, project]);
+          setSelectedProject(project.id);
+        }}
+      />
     </div>
   );
 }

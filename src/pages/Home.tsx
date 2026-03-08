@@ -11,6 +11,7 @@ import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { format } from "date-fns";
 import { ScreenshotExpenseDialog } from "@/components/ScreenshotExpenseDialog";
+import { CreateProjectDialog } from "@/components/CreateProjectDialog";
 
 const categoryIcons: Record<string, string> = {
   food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
@@ -24,6 +25,7 @@ export default function Home() {
   const isPreview = !user;
   const [dashboardView, setDashboardView] = useState<"expense" | "income">("expense");
   const [screenshotOpen, setScreenshotOpen] = useState(false);
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
   const navigate = useNavigate();
 
   const currentMonth = useMemo(() => new Date(), []);
@@ -130,7 +132,7 @@ export default function Home() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold">Projects</h2>
-          <button className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+          <button onClick={() => setCreateProjectOpen(true)} className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
             <Plus className="h-4 w-4 text-primary-foreground" />
           </button>
         </div>
@@ -398,6 +400,11 @@ export default function Home() {
         </motion.div>
       </div>
       <ScreenshotExpenseDialog open={screenshotOpen} onOpenChange={setScreenshotOpen} />
+      <CreateProjectDialog
+        open={createProjectOpen}
+        onOpenChange={setCreateProjectOpen}
+        onCreated={() => window.location.reload()}
+      />
     </div>
   );
 }
