@@ -64,8 +64,9 @@ export default function TransactionHistory() {
   const mockGrouped = tab === "expense" ? groupMock(recentExpenses) : groupMock(recentIncomes);
 
   const useReal = !isPreview && !loading;
-  const hasRealData = useReal && (tab === "expense" ? filteredDbExpenses.length > 0 : filteredDbIncomes.length > 0);
-  const grouped = hasRealData ? groupDbTxns : mockGrouped;
+  // Show real data view if user is logged in (even if filtered results are empty)
+  const hasAnyRealData = useReal && (dbExpenses.length > 0 || dbIncomes.length > 0 || !!projectFilter);
+  const grouped = hasAnyRealData ? groupDbTxns : mockGrouped;
 
   return (
     <div className="px-4 pt-10 pb-24 space-y-4">
@@ -162,7 +163,7 @@ export default function TransactionHistory() {
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
           <div className="space-y-2">
             {txns.map((item: any, i: number) => {
-              const isReal = hasRealData;
+              const isReal = hasAnyRealData;
               const icon = isReal
                 ? (categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰"))
                 : item.icon;
@@ -200,7 +201,7 @@ export default function TransactionHistory() {
         </div>
       ))}
 
-      {hasRealData && Object.keys(grouped).length === 0 && (
+      {hasAnyRealData && Object.keys(grouped).length === 0 && (
         <div className="text-center py-12">
           <p className="text-muted-foreground text-sm">
             No {tab === "expense" ? "expenses" : "income"} for {monthLabel}
