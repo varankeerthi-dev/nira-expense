@@ -244,6 +244,14 @@ export default function ProjectMembers() {
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
+              <Button
+                size="sm"
+                className="rounded-xl w-full bg-[#25D366] hover:bg-[#1da851] text-white"
+                onClick={handleWhatsAppShare}
+              >
+                <Share2 className="h-4 w-4 mr-1.5" />
+                Share via WhatsApp
+              </Button>
               <p className="text-[10px] text-muted-foreground">
                 Share this link — anyone with it can join the project
               </p>
