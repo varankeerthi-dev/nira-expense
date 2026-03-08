@@ -81,7 +81,7 @@ export default function SettingsPage() {
     {
       title: "Support",
       items: [
-        { icon: HelpCircle, label: "Help & FAQ", desc: "Get help" },
+        { icon: HelpCircle, label: "Help & FAQ", desc: "Get help", action: () => toast.info("Help & FAQ coming soon!") },
       ],
     },
   ];
