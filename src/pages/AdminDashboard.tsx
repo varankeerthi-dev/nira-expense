@@ -24,9 +24,6 @@ export default function AdminDashboard() {
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Hidden on native (Capacitor) builds
-  if (isNative) return <Navigate to="/" replace />;
-
   useEffect(() => {
     if (!isAdmin) return;
 
