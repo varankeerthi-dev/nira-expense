@@ -70,10 +70,17 @@ export default function SettingsPage() {
       ],
     },
     {
-      title: "Groups",
+      title: "Groups & Projects",
       items: [
-        { icon: Share2, label: "Invite Members", desc: "Share invite link or code", action: () => navigate("/") },
-        { icon: Lock, label: "Admin Settings", desc: "Manage project roles", action: () => navigate("/") },
+        ...projects.map((p) => ({
+          icon: Users,
+          label: `${p.emoji} ${p.name}`,
+          desc: "Members, invite link, roles",
+          action: () => navigate(`/project/${p.id}/members`),
+        })),
+        ...(projects.length === 0
+          ? [{ icon: Users, label: "No projects yet", desc: "Create a project first", action: () => navigate("/") }]
+          : []),
         // Admin dashboard link — web only, admin only
         ...(!isNative && isAdmin
           ? [{ icon: ShieldCheck, label: "Admin Dashboard", desc: "Manage users & approvals", action: () => navigate("/admin") }]
