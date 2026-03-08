@@ -313,6 +313,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_project_by_invite_code: {
+        Args: { _invite_code: string }
+        Returns: {
+          already_accepted: boolean
+          expired: boolean
+          project_emoji: string
+          project_id: string
+          project_name: string
+        }[]
+      }
       has_project_role: {
         Args: {
           _project_id: string
