@@ -2,53 +2,83 @@ import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon,
-  Download, Mail, Share2, FileText
+  Download, Mail, Share2, FileText, FileSpreadsheet, Check
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { format, addMonths, subMonths, startOfMonth, endOfMonth } from "date-fns";
+import { format, addMonths, subMonths } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { recentExpenses, recentIncomes, formatINR } from "@/lib/mock-data";
-import { useCurrency } from "@/contexts/CurrencyContext";
+import { useCurrency, CURRENCIES } from "@/contexts/CurrencyContext";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
 
-function generatePdf(month: Date, expenses: typeof recentExpenses, incomes: typeof recentIncomes) {
+// All available fields
+const AVAILABLE_FIELDS = [
+  { key: "date", label: "Date" },
+  { key: "title", label: "Description" },
+  { key: "category", label: "Category" },
+  { key: "amount", label: "Amount" },
+  { key: "payment_method", label: "Payment Method" },
+  { key: "notes", label: "Notes" },
+  { key: "lent_status", label: "To Whom (Lent)" },
+  { key: "project_name", label: "Project" },
+  { key: "type", label: "Type" },
+] as const;
+
+type FieldKey = typeof AVAILABLE_FIELDS[number]["key"];
+
+function generatePdf(
+  month: Date,
+  expenses: any[],
+  incomes: any[],
+  selectedFields: FieldKey[],
+  formatAmount: (n: number) => string,
+  currencyCode: string,
+) {
   const doc = new jsPDF();
   const monthLabel = format(month, "MMMM yyyy");
 
   doc.setFontSize(18);
   doc.text(`Expense Report — ${monthLabel}`, 14, 20);
-
-  doc.setFontSize(12);
+  doc.setFontSize(10);
   doc.setTextColor(100);
-  doc.text(`Generated on ${format(new Date(), "dd MMM yyyy, hh:mm a")}`, 14, 28);
+  doc.text(`Generated on ${format(new Date(), "dd MMM yyyy, hh:mm a")} · Currency: ${currencyCode}`, 14, 27);
+
+  const getHeaders = () => selectedFields.map((f) => AVAILABLE_FIELDS.find((af) => af.key === f)?.label || f);
+
+  const getRow = (item: any) =>
+    selectedFields.map((f) => {
+      if (f === "amount") return formatAmount(item.amount || 0);
+      if (f === "date") return item.date ? format(new Date(item.date), "MMM d, yyyy") : "";
+      if (f === "payment_method") return item.payment_method || "cash";
+      if (f === "project_name") return item.project_name || "Personal";
+      return item[f] || "—";
+    });
 
   // Expenses table
   if (expenses.length > 0) {
     doc.setFontSize(14);
     doc.setTextColor(0);
-    doc.text("Expenses", 14, 40);
+    doc.text("Expenses", 14, 36);
 
     autoTable(doc, {
-      startY: 44,
-      head: [["Title", "Category", "Date", "Amount (₹)"]],
-      body: expenses.map((e) => [
-        e.title,
-        e.category,
-        e.date,
-        formatINR(e.amount),
-      ]),
+      startY: 40,
+      head: [getHeaders()],
+      body: expenses.map(getRow),
       theme: "striped",
       headStyles: { fillColor: [22, 163, 74] },
+      styles: { fontSize: 8, cellPadding: 3 },
     });
   }
 
-  // Income table
-  const expTableEnd = (doc as any).lastAutoTable?.finalY ?? 50;
+  const expTableEnd = (doc as any).lastAutoTable?.finalY ?? 46;
 
+  // Income table
   if (incomes.length > 0) {
     doc.setFontSize(14);
     doc.setTextColor(0);
@@ -56,64 +86,121 @@ function generatePdf(month: Date, expenses: typeof recentExpenses, incomes: type
 
     autoTable(doc, {
       startY: expTableEnd + 16,
-      head: [["Title", "Source", "Date", "Amount (₹)"]],
-      body: incomes.map((i) => [
-        i.title,
-        i.source,
-        i.date,
-        formatINR(i.amount),
-      ]),
+      head: [getHeaders()],
+      body: incomes.map(getRow),
       theme: "striped",
       headStyles: { fillColor: [37, 99, 235] },
+      styles: { fontSize: 8, cellPadding: 3 },
     });
   }
 
   // Summary
   const incTableEnd = (doc as any).lastAutoTable?.finalY ?? expTableEnd + 20;
-  const totalExp = expenses.reduce((s, e) => s + e.amount, 0);
-  const totalInc = incomes.reduce((s, i) => s + i.amount, 0);
+  const totalExp = expenses.reduce((s, e) => s + (e.amount || 0), 0);
+  const totalInc = incomes.reduce((s, i) => s + (i.amount || 0), 0);
 
   doc.setFontSize(12);
   doc.setTextColor(0);
-  doc.text(`Total Expenses: ${formatINR(totalExp)}`, 14, incTableEnd + 12);
-  doc.text(`Total Income: ${formatINR(totalInc)}`, 14, incTableEnd + 20);
+  doc.text(`Total Expenses: ${formatAmount(totalExp)}`, 14, incTableEnd + 12);
+  doc.text(`Total Income: ${formatAmount(totalInc)}`, 14, incTableEnd + 20);
   doc.setFontSize(13);
-  doc.text(`Net: ${formatINR(totalInc - totalExp)}`, 14, incTableEnd + 30);
+  doc.text(`Net: ${formatAmount(totalInc - totalExp)}`, 14, incTableEnd + 30);
 
   return doc;
 }
 
+function generateCsv(
+  expenses: any[],
+  incomes: any[],
+  selectedFields: FieldKey[],
+  formatAmount: (n: number) => string,
+) {
+  const headers = selectedFields.map((f) => AVAILABLE_FIELDS.find((af) => af.key === f)?.label || f);
+
+  const getRow = (item: any, type: string) =>
+    selectedFields.map((f) => {
+      if (f === "amount") return formatAmount(item.amount || 0);
+      if (f === "date") return item.date ? format(new Date(item.date), "yyyy-MM-dd") : "";
+      if (f === "type") return type;
+      if (f === "payment_method") return item.payment_method || "cash";
+      if (f === "project_name") return item.project_name || "Personal";
+      const val = item[f] || "";
+      return `"${String(val).replace(/"/g, '""')}"`;
+    });
+
+  const rows = [
+    headers.join(","),
+    ...expenses.map((e) => getRow(e, "Expense").join(",")),
+    ...incomes.map((i) => getRow(i, "Income").join(",")),
+  ];
+
+  return rows.join("\n");
+}
+
 export default function ExportPage() {
+  const { user } = useAuth();
+  const { formatAmount, currency, currencyInfo } = useCurrency();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const monthLabel = format(currentMonth, "MMMM yyyy");
 
-  // In a real app this would filter by month from DB. Using mock data here.
-  const filteredExpenses = recentExpenses;
-  const filteredIncomes = recentIncomes;
+  const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
 
-  const totalExp = useMemo(() => filteredExpenses.reduce((s, e) => s + e.amount, 0), [filteredExpenses]);
-  const totalInc = useMemo(() => filteredIncomes.reduce((s, i) => s + i.amount, 0), [filteredIncomes]);
+  const isPreview = !user;
+  const filteredExpenses = isPreview ? recentExpenses : dbExpenses;
+  const filteredIncomes = isPreview ? recentIncomes : dbIncomes;
 
-  const handleDownload = () => {
-    const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes);
+  const totalExp = useMemo(() => filteredExpenses.reduce((s: number, e: any) => s + (e.amount || 0), 0), [filteredExpenses]);
+  const totalInc = useMemo(() => filteredIncomes.reduce((s: number, i: any) => s + (i.amount || 0), 0), [filteredIncomes]);
+
+  // Field selection
+  const [selectedFields, setSelectedFields] = useState<FieldKey[]>(["date", "title", "category", "amount", "payment_method"]);
+
+  const toggleField = (key: FieldKey) => {
+    setSelectedFields((prev) =>
+      prev.includes(key) ? prev.filter((f) => f !== key) : [...prev, key]
+    );
+  };
+
+  const handleDownloadPdf = () => {
+    if (selectedFields.length === 0) {
+      toast.error("Select at least one field");
+      return;
+    }
+    const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency);
     doc.save(`report-${format(currentMonth, "yyyy-MM")}.pdf`);
     toast.success("PDF downloaded!");
   };
 
+  const handleDownloadExcel = () => {
+    if (selectedFields.length === 0) {
+      toast.error("Select at least one field");
+      return;
+    }
+    const csv = generateCsv(filteredExpenses, filteredIncomes, selectedFields, formatAmount);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `report-${format(currentMonth, "yyyy-MM")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Excel/CSV downloaded!");
+  };
+
   const handleShareWhatsApp = () => {
-    const text = `💰 *Expense Report — ${monthLabel}*\n\nTotal Expenses: ${formatINR(totalExp)}\nTotal Income: ${formatINR(totalInc)}\nNet: ${formatINR(totalInc - totalExp)}\n\nGenerated by Group Tab Pro`;
+    const text = `💰 *Expense Report — ${monthLabel}*\n\nTotal Expenses: ${formatAmount(totalExp)}\nTotal Income: ${formatAmount(totalInc)}\nNet: ${formatAmount(totalInc - totalExp)}\n\nGenerated by Group Tab Pro`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   };
 
   const handleShareEmail = () => {
     const subject = `Expense Report — ${monthLabel}`;
-    const body = `Expense Report — ${monthLabel}\n\nTotal Expenses: ${formatINR(totalExp)}\nTotal Income: ${formatINR(totalInc)}\nNet: ${formatINR(totalInc - totalExp)}\n\nGenerated by Group Tab Pro`;
+    const body = `Expense Report — ${monthLabel}\n\nTotal Expenses: ${formatAmount(totalExp)}\nTotal Income: ${formatAmount(totalInc)}\nNet: ${formatAmount(totalInc - totalExp)}\n\nGenerated by Group Tab Pro`;
     window.open(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
   };
 
   const handleShareNative = async () => {
     if (navigator.share) {
-      const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes);
+      const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency);
       const blob = doc.output("blob");
       const file = new File([blob], `report-${format(currentMonth, "yyyy-MM")}.pdf`, { type: "application/pdf" });
       try {
@@ -171,10 +258,56 @@ export default function ExportPage() {
         </button>
       </div>
 
+      {/* Field Selection */}
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass-card rounded-2xl p-4 space-y-3"
+      >
+        <h3 className="text-sm font-semibold">Select Fields to Include</h3>
+        <div className="flex flex-wrap gap-2">
+          {AVAILABLE_FIELDS.map((field) => {
+            const isSelected = selectedFields.includes(field.key);
+            return (
+              <button
+                key={field.key}
+                onClick={() => toggleField(field.key)}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  isSelected
+                    ? "bg-foreground text-background"
+                    : "bg-secondary text-muted-foreground hover:bg-secondary/80"
+                }`}
+              >
+                {isSelected && <Check className="h-3 w-3" />}
+                {field.label}
+              </button>
+            );
+          })}
+        </div>
+      </motion.div>
+
+      {/* Currency Display */}
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
+        className="glass-card rounded-2xl p-4 flex items-center justify-between"
+      >
+        <div>
+          <h3 className="text-sm font-semibold">Currency Format</h3>
+          <p className="text-xs text-muted-foreground">Change in Settings → Currency</p>
+        </div>
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-secondary">
+          <span className="text-base">{currencyInfo.flag}</span>
+          <span className="text-sm font-semibold">{currency} ({currencyInfo.symbol})</span>
+        </div>
+      </motion.div>
+
       {/* Summary Card */}
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
         className="glass-card rounded-2xl p-5 space-y-3"
       >
         <div className="flex items-center gap-2 mb-1">
@@ -184,15 +317,15 @@ export default function ExportPage() {
         <div className="grid grid-cols-3 gap-3 text-center">
           <div>
             <p className="text-xs text-muted-foreground">Expenses</p>
-            <p className="text-sm font-bold text-destructive">{formatINR(totalExp)}</p>
+            <p className="text-sm font-bold text-destructive">{formatAmount(totalExp)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Income</p>
-            <p className="text-sm font-bold text-primary">{formatINR(totalInc)}</p>
+            <p className="text-sm font-bold text-primary">{formatAmount(totalInc)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Net</p>
-            <p className="text-sm font-bold">{formatINR(totalInc - totalExp)}</p>
+            <p className="text-sm font-bold">{formatAmount(totalInc - totalExp)}</p>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
@@ -200,33 +333,44 @@ export default function ExportPage() {
         </p>
       </motion.div>
 
-      {/* Action Buttons */}
-      <div className="space-y-2.5">
+      {/* Export Buttons — Excel & PDF side by side */}
+      <div className="grid grid-cols-2 gap-3">
         <motion.button
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          onClick={handleDownload}
-          className="w-full glass-card rounded-xl p-3.5 flex items-center gap-3 hover:bg-secondary/50 transition-colors"
+          transition={{ delay: 0.15 }}
+          onClick={handleDownloadExcel}
+          className="glass-card rounded-xl p-4 flex flex-col items-center gap-2 border-2 border-primary/20 hover:border-primary/50 transition-colors"
         >
-          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-            <Download className="h-5 w-5 text-primary" />
-          </div>
-          <div className="flex-1 text-left">
-            <p className="text-sm font-semibold">Download PDF</p>
-            <p className="text-xs text-muted-foreground">Save report to your device</p>
-          </div>
+          <FileSpreadsheet className="h-8 w-8 text-primary" />
+          <span className="text-sm font-bold">Excel</span>
         </motion.button>
 
         <motion.button
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
+          transition={{ delay: 0.2 }}
+          onClick={handleDownloadPdf}
+          className="glass-card rounded-xl p-4 flex flex-col items-center gap-2 border-2 border-destructive/20 hover:border-destructive/50 transition-colors"
+        >
+          <FileText className="h-8 w-8 text-destructive" />
+          <span className="text-sm font-bold">PDF</span>
+        </motion.button>
+      </div>
+
+      {/* Share Buttons */}
+      <div className="space-y-2.5">
+        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">Share</h3>
+
+        <motion.button
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
           onClick={handleShareEmail}
           className="w-full glass-card rounded-xl p-3.5 flex items-center gap-3 hover:bg-secondary/50 transition-colors"
         >
-          <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-            <Mail className="h-5 w-5 text-blue-500" />
+          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+            <Mail className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1 text-left">
             <p className="text-sm font-semibold">Share via Email</p>
@@ -237,12 +381,12 @@ export default function ExportPage() {
         <motion.button
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
+          transition={{ delay: 0.3 }}
           onClick={handleShareWhatsApp}
           className="w-full glass-card rounded-xl p-3.5 flex items-center gap-3 hover:bg-secondary/50 transition-colors"
         >
-          <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center">
-            <svg className="h-5 w-5 text-green-500" viewBox="0 0 24 24" fill="currentColor">
+          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+            <svg className="h-5 w-5 text-primary" viewBox="0 0 24 24" fill="currentColor">
               <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
             </svg>
           </div>
@@ -256,7 +400,7 @@ export default function ExportPage() {
           <motion.button
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
+            transition={{ delay: 0.35 }}
             onClick={handleShareNative}
             className="w-full glass-card rounded-xl p-3.5 flex items-center gap-3 hover:bg-secondary/50 transition-colors"
           >
