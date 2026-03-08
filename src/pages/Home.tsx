@@ -423,6 +423,7 @@ export default function Home() {
           </div>
         </motion.div>
       </div>
+      <ScreenshotExpenseDialog open={screenshotOpen} onOpenChange={setScreenshotOpen} />
     </div>
   );
 }
