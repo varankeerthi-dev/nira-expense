@@ -150,21 +150,21 @@ export default function Expenses() {
                   </button>
                 </div>
               )}
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {projects.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => setSelectedProject(p.id)}
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all text-sm ${
+                    className={`flex items-center gap-1.5 p-2 rounded-xl border text-left transition-all ${
                       selectedProject === p.id
                         ? "border-primary bg-primary/10 ring-1 ring-primary/30"
                         : "border-border bg-card hover:border-primary/40"
                     }`}
                   >
-                    <span className="text-lg">{p.emoji}</span>
-                    <span className="font-medium truncate">{p.name}</span>
+                    <span className="text-base">{p.emoji}</span>
+                    <span className="font-medium truncate text-xs">{p.name}</span>
                     {selectedProject === p.id && (
-                      <Check className="h-4 w-4 text-primary ml-auto shrink-0" />
+                      <Check className="h-3.5 w-3.5 text-primary ml-auto shrink-0" />
                     )}
                   </button>
                 ))}
