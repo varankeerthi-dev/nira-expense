@@ -193,15 +193,51 @@ export default function Expenses() {
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="food">🍽️ Food</SelectItem>
-                  <SelectItem value="transport">🚗 Transport</SelectItem>
-                  <SelectItem value="utilities">⚡ Utilities</SelectItem>
-                  <SelectItem value="entertainment">🎬 Entertainment</SelectItem>
-                  <SelectItem value="supplies">📦 Supplies</SelectItem>
-                  <SelectItem value="software">🛠️ Software</SelectItem>
-                  <SelectItem value="other">📋 Other</SelectItem>
+                  {allCategories.map((cat) => (
+                    <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
+              {!showNewCategory ? (
+                <button
+                  onClick={() => setShowNewCategory(true)}
+                  className="mt-1.5 text-xs text-primary font-medium flex items-center gap-1"
+                >
+                  <Plus className="h-3 w-3" /> Add custom category
+                </button>
+              ) : (
+                <div className="mt-1.5 flex gap-2">
+                  <Input
+                    placeholder="e.g. 🎓 Education"
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="rounded-xl text-sm h-9"
+                  />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-xl h-9 shrink-0"
+                    onClick={() => {
+                      if (newCategory.trim()) {
+                        const val = newCategory.trim().toLowerCase().replace(/[^a-z]/g, "");
+                        setCustomCategories((prev) => [...prev, { value: val || `custom-${Date.now()}`, label: newCategory.trim() }]);
+                        setNewCategory("");
+                        setShowNewCategory(false);
+                      }
+                    }}
+                  >
+                    Add
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="rounded-xl h-9 shrink-0 px-2"
+                    onClick={() => { setShowNewCategory(false); setNewCategory(""); }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Notes */}
