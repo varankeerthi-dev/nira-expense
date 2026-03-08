@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { parseSMS, parseMultipleSMS, type ParsedTransaction } from "@/lib/sms-parser";
 import { isNativeAndroid } from "@/lib/capacitor-sms";
-import { formatINR } from "@/lib/mock-data";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
