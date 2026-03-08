@@ -236,6 +236,29 @@ export function GetchaTab() {
           })}
         </div>
       )}
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={!!pendingChange} onOpenChange={(open) => !open && setPendingChange(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingChange ? confirmStatusMessages[pendingChange.newStatus]?.title : "Confirm"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingChange ? confirmStatusMessages[pendingChange.newStatus]?.desc : ""}
+              {pendingChange && (
+                <span className="block mt-2 font-semibold text-foreground">
+                  {pendingChange.txn.title} — {formatAmount(pendingChange.txn.amount)}
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirm}>Confirm</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
