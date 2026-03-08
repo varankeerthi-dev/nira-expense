@@ -8,12 +8,27 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const defaultCategories = [
+  { value: "food", label: "🍽️ Food" },
+  { value: "transport", label: "🚗 Transport" },
+  { value: "utilities", label: "⚡ Utilities" },
+  { value: "entertainment", label: "🎬 Entertainment" },
+  { value: "supplies", label: "📦 Supplies" },
+  { value: "software", label: "🛠️ Software" },
+  { value: "other", label: "📋 Other" },
+];
+
 export default function Expenses() {
   const [showAdd, setShowAdd] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
+  const [newCategory, setNewCategory] = useState("");
+  const [showNewCategory, setShowNewCategory] = useState(false);
+
+  const allCategories = [...defaultCategories, ...customCategories];
 
   const filtered = recentExpenses.filter((e) => {
     if (filter !== "all" && e.projectName?.toLowerCase() !== filter) return false;
@@ -150,21 +165,21 @@ export default function Expenses() {
                   </button>
                 </div>
               )}
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {projects.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => setSelectedProject(p.id)}
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all text-sm ${
+                    className={`flex items-center gap-1.5 p-2 rounded-xl border text-left transition-all ${
                       selectedProject === p.id
                         ? "border-primary bg-primary/10 ring-1 ring-primary/30"
                         : "border-border bg-card hover:border-primary/40"
                     }`}
                   >
-                    <span className="text-lg">{p.emoji}</span>
-                    <span className="font-medium truncate">{p.name}</span>
+                    <span className="text-base">{p.emoji}</span>
+                    <span className="font-medium truncate text-xs">{p.name}</span>
                     {selectedProject === p.id && (
-                      <Check className="h-4 w-4 text-primary ml-auto shrink-0" />
+                      <Check className="h-3.5 w-3.5 text-primary ml-auto shrink-0" />
                     )}
                   </button>
                 ))}
@@ -178,15 +193,51 @@ export default function Expenses() {
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="food">🍽️ Food</SelectItem>
-                  <SelectItem value="transport">🚗 Transport</SelectItem>
-                  <SelectItem value="utilities">⚡ Utilities</SelectItem>
-                  <SelectItem value="entertainment">🎬 Entertainment</SelectItem>
-                  <SelectItem value="supplies">📦 Supplies</SelectItem>
-                  <SelectItem value="software">🛠️ Software</SelectItem>
-                  <SelectItem value="other">📋 Other</SelectItem>
+                  {allCategories.map((cat) => (
+                    <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
+              {!showNewCategory ? (
+                <button
+                  onClick={() => setShowNewCategory(true)}
+                  className="mt-1.5 text-xs text-primary font-medium flex items-center gap-1"
+                >
+                  <Plus className="h-3 w-3" /> Add custom category
+                </button>
+              ) : (
+                <div className="mt-1.5 flex gap-2">
+                  <Input
+                    placeholder="e.g. 🎓 Education"
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="rounded-xl text-sm h-9"
+                  />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-xl h-9 shrink-0"
+                    onClick={() => {
+                      if (newCategory.trim()) {
+                        const val = newCategory.trim().toLowerCase().replace(/[^a-z]/g, "");
+                        setCustomCategories((prev) => [...prev, { value: val || `custom-${Date.now()}`, label: newCategory.trim() }]);
+                        setNewCategory("");
+                        setShowNewCategory(false);
+                      }
+                    }}
+                  >
+                    Add
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="rounded-xl h-9 shrink-0 px-2"
+                    onClick={() => { setShowNewCategory(false); setNewCategory(""); }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Notes */}
