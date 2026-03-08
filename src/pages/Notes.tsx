@@ -20,7 +20,30 @@ const tabs = [
 ];
 
 export default function Notes() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<"notes" | "getcha" | "iowe">("notes");
+  const [expenseNotes, setExpenseNotes] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("transactions")
+      .select("id, title, category, notes, date")
+      .not("notes", "is", null)
+      .neq("notes", "")
+      .order("date", { ascending: false })
+      .limit(50)
+      .then(({ data }) => {
+        if (data) setExpenseNotes(data.map((t) => ({
+          id: t.id,
+          expenseTitle: t.title,
+          category: t.category || "Other",
+          note: t.notes,
+          date: format(new Date(t.date), "MMM d"),
+          icon: categoryIcons[(t.category || "other").toLowerCase()] || "📋",
+        })));
+      });
+  }, [user]);
 
   const titleMap = {
     notes: "Notes",
