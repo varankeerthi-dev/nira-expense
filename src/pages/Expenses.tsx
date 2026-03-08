@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Search, Filter, X } from "lucide-react";
+import { Plus, Search, Filter, Upload, X, Check } from "lucide-react";
 import { recentExpenses, projects, formatINR } from "@/lib/mock-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Expenses() {
   const [showAdd, setShowAdd] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [selectedProject, setSelectedProject] = useState<string | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   const filtered = recentExpenses.filter((e) => {
     if (filter !== "all" && e.projectName?.toLowerCase() !== filter) return false;
@@ -18,17 +21,24 @@ export default function Expenses() {
     return true;
   });
 
+  const selectedProjectData = projects.find((p) => p.id === selectedProject);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setUploadedFile(e.target.files[0]);
+    }
+  };
+
+  const handleClose = () => {
+    setShowAdd(false);
+    setSelectedProject(null);
+    setUploadedFile(null);
+  };
+
   return (
-    <div className="px-4 pt-12 space-y-5">
+    <div className="px-4 pt-12 pb-24 space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">Expenses</h1>
-        <Button
-          size="sm"
-          className="rounded-full gap-1.5"
-          onClick={() => setShowAdd(true)}
-        >
-          <Plus className="h-4 w-4" /> Add
-        </Button>
       </div>
 
       {/* Search & Filter */}
@@ -98,9 +108,20 @@ export default function Expenses() {
         )}
       </div>
 
+      {/* Floating Add Button - Bottom Center */}
+      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40">
+        <Button
+          size="lg"
+          className="rounded-full h-14 px-8 text-base font-bold shadow-lg shadow-primary/30 gap-2"
+          onClick={() => setShowAdd(true)}
+        >
+          <Plus className="h-5 w-5" /> Add Expense
+        </Button>
+      </div>
+
       {/* Add Expense Dialog */}
-      <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="max-w-sm mx-auto rounded-2xl">
+      <Dialog open={showAdd} onOpenChange={handleClose}>
+        <DialogContent className="max-w-sm mx-auto rounded-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add Expense</DialogTitle>
           </DialogHeader>
@@ -113,21 +134,43 @@ export default function Expenses() {
               <label className="text-sm font-medium text-muted-foreground">Amount (₹)</label>
               <Input type="number" placeholder="0" className="mt-1.5 rounded-xl text-2xl font-bold h-14" />
             </div>
+
+            {/* Project - Button style selector */}
             <div>
               <label className="text-sm font-medium text-muted-foreground">Project</label>
-              <Select>
-                <SelectTrigger className="mt-1.5 rounded-xl">
-                  <SelectValue placeholder="Select project" />
-                </SelectTrigger>
-                <SelectContent>
-                  {projects.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.emoji} {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {selectedProjectData && (
+                <div className="mt-1.5 flex items-center gap-2 p-2.5 rounded-xl bg-primary/10 border border-primary/20">
+                  <span className="text-lg">{selectedProjectData.emoji}</span>
+                  <span className="font-medium text-sm flex-1">{selectedProjectData.name}</span>
+                  <button
+                    onClick={() => setSelectedProject(null)}
+                    className="h-5 w-5 rounded-full bg-muted flex items-center justify-center"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {projects.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setSelectedProject(p.id)}
+                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all text-sm ${
+                      selectedProject === p.id
+                        ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                        : "border-border bg-card hover:border-primary/40"
+                    }`}
+                  >
+                    <span className="text-lg">{p.emoji}</span>
+                    <span className="font-medium truncate">{p.name}</span>
+                    {selectedProject === p.id && (
+                      <Check className="h-4 w-4 text-primary ml-auto shrink-0" />
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
+
             <div>
               <label className="text-sm font-medium text-muted-foreground">Category</label>
               <Select>
@@ -145,7 +188,47 @@ export default function Expenses() {
                 </SelectContent>
               </Select>
             </div>
-            <Button className="w-full rounded-xl h-12 text-base font-semibold" onClick={() => setShowAdd(false)}>
+
+            {/* Notes */}
+            <div>
+              <label className="text-sm font-medium text-muted-foreground">Notes</label>
+              <Textarea
+                placeholder="Add any notes about this expense..."
+                className="mt-1.5 rounded-xl min-h-[70px] resize-none"
+              />
+            </div>
+
+            {/* Upload Bill */}
+            <div>
+              <label className="text-sm font-medium text-muted-foreground">Upload Bill</label>
+              <div className="mt-1.5">
+                {uploadedFile ? (
+                  <div className="flex items-center gap-2 p-3 rounded-xl bg-secondary border border-border">
+                    <Upload className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <span className="text-sm truncate flex-1">{uploadedFile.name}</span>
+                    <button
+                      onClick={() => setUploadedFile(null)}
+                      className="h-5 w-5 rounded-full bg-muted flex items-center justify-center shrink-0"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-dashed border-border hover:border-primary/40 cursor-pointer transition-colors">
+                    <Upload className="h-6 w-6 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Tap to upload receipt or bill</span>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <Button className="w-full rounded-xl h-12 text-base font-semibold" onClick={handleClose}>
               Add Expense
             </Button>
           </div>
