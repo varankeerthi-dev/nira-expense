@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { useApprovalStatus } from "@/hooks/use-approval";
 import { AppLayout } from "@/components/AppLayout";
@@ -25,8 +25,15 @@ const queryClient = new QueryClient();
 function ProtectedRoutes() {
   const { user, loading } = useAuth();
   const { isApproved, loading: approvalLoading } = useApprovalStatus();
+  const [searchParams] = useSearchParams();
+  const isPreview = searchParams.get("preview") === "true" || sessionStorage.getItem("preview_mode") === "true";
 
-  if (loading || approvalLoading) {
+  // Persist preview mode for the session
+  if (searchParams.get("preview") === "true") {
+    sessionStorage.setItem("preview_mode", "true");
+  }
+
+  if (!isPreview && (loading || approvalLoading)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
@@ -34,8 +41,8 @@ function ProtectedRoutes() {
     );
   }
 
-  if (!user) return <Navigate to="/login" replace />;
-  if (!isApproved) return <PendingApproval />;
+  if (!isPreview && !user) return <Navigate to="/login" replace />;
+  if (!isPreview && !isApproved) return <PendingApproval />;
 
   return (
     <Routes>
