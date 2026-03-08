@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Plus, Upload, X, Check, TrendingDown, TrendingUp } from "lucide-react";
 import { projects } from "@/lib/mock-data";
@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useLocation } from "react-router-dom";
 
 const expenseCategories = [
   { value: "food", label: "🍽️ Food" },
@@ -28,13 +29,19 @@ const incomeSources = [
 ];
 
 export default function Expenses() {
-  const [activeTab, setActiveTab] = useState<"expense" | "income">("expense");
+  const location = useLocation();
+  const prefill = (location.state as any)?.prefill;
+
+  const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
   const [customSources, setCustomSources] = useState<{ value: string; label: string }[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
+  const [title, setTitle] = useState(prefill?.title || "");
+  const [amount, setAmount] = useState(prefill?.amount?.toString() || "");
+  const [date, setDate] = useState(prefill?.date || "");
 
   const allExpenseCategories = [...expenseCategories, ...customCategories];
   const allIncomeSources = [...incomeSources, ...customSources];
@@ -104,6 +111,8 @@ export default function Expenses() {
         <div>
           <label className="text-sm font-medium text-muted-foreground">Title</label>
           <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
             placeholder={activeTab === "expense" ? "e.g. Team Lunch" : "e.g. Monthly Salary"}
             className="mt-1.5 rounded-xl"
           />
@@ -112,8 +121,26 @@ export default function Expenses() {
         {/* Amount */}
         <div>
           <label className="text-sm font-medium text-muted-foreground">Amount (₹)</label>
-          <Input type="number" placeholder="0" className="mt-1.5 rounded-xl text-2xl font-bold h-14" />
+          <Input
+            type="number"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0"
+            className="mt-1.5 rounded-xl text-2xl font-bold h-14"
+          />
         </div>
+
+        {/* Date (show if pre-filled from SMS) */}
+        {date && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground">Date</label>
+            <Input
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="mt-1.5 rounded-xl"
+            />
+          </div>
+        )}
 
         {/* Project */}
         <div>
