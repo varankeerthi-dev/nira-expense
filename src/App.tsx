@@ -48,7 +48,9 @@ function ProtectedRoutes() {
   if (!isPreview && !isApproved) return <PendingApproval />;
 
   return (
-    <Routes>
+    <>
+      <RestorePrompt />
+      <Routes>
       <Route element={<AppLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/expenses" element={<Expenses />} />
