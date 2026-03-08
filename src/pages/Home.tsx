@@ -20,6 +20,7 @@ export default function Home() {
   const { user } = useAuth();
   const isPreview = !user;
   const [dashboardView, setDashboardView] = useState<"expense" | "income">("expense");
+  const [screenshotOpen, setScreenshotOpen] = useState(false);
   const navigate = useNavigate();
 
   const currentMonth = useMemo(() => new Date(), []);
