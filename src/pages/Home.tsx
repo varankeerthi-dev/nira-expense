@@ -278,8 +278,8 @@ export default function Home() {
             <>
               {[
                 { label: "This Month", value: formatINR(totalIncome), icon: Wallet, trend: null },
-                { label: "Transactions", value: String(incomes?.length ?? recentIncomes.length), icon: TrendingUp, trend: "up" },
-                { label: "Avg/Txn", value: formatINR(incomes ? (totalIncome / (incomes.length || 1)) : 23125), icon: TrendingUp, trend: "up" },
+                { label: "Transactions", value: String(incomes.length), icon: TrendingUp, trend: "up" },
+                { label: "Avg/Txn", value: formatINR(incomes.length > 0 ? totalIncome / incomes.length : 0), icon: TrendingUp, trend: "up" },
               ].map((stat, i) => (
                 <motion.div
                   key={stat.label}
