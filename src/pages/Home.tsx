@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { format } from "date-fns";
+import { ScreenshotExpenseDialog } from "@/components/ScreenshotExpenseDialog";
 
 const categoryIcons: Record<string, string> = {
   food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
