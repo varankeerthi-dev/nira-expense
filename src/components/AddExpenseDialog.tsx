@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Upload, X, Check } from "lucide-react";
-import { projects } from "@/lib/mock-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 const defaultCategories = [
   { value: "food", label: "🍽️ Food" },
@@ -23,11 +24,20 @@ interface AddExpenseDialogProps {
 }
 
 export function AddExpenseDialog({ open, onOpenChange }: AddExpenseDialogProps) {
+  const { user } = useAuth();
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
+  const [projects, setProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("user_projects").select("id, name, emoji").then(({ data }) => {
+      if (data) setProjects(data);
+    });
+  }, [user]);
 
   const allCategories = [...defaultCategories, ...customCategories];
   const selectedProjectData = projects.find((p) => p.id === selectedProject);

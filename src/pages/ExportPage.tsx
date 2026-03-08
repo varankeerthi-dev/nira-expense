@@ -9,7 +9,7 @@ import { format, addMonths, subMonths } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { recentExpenses, recentIncomes, formatINR } from "@/lib/mock-data";
+
 import { useCurrency, CURRENCIES } from "@/contexts/CurrencyContext";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
@@ -214,9 +214,8 @@ export default function ExportPage() {
 
   const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
 
-  const isPreview = !user;
-  const filteredExpenses = isPreview ? recentExpenses : dbExpenses;
-  const filteredIncomes = isPreview ? recentIncomes : dbIncomes;
+  const filteredExpenses = dbExpenses;
+  const filteredIncomes = dbIncomes;
 
   const totalExp = useMemo(() => filteredExpenses.reduce((s: number, e: any) => s + (e.amount || 0), 0), [filteredExpenses]);
   const totalInc = useMemo(() => filteredIncomes.reduce((s: number, i: any) => s + (i.amount || 0), 0), [filteredIncomes]);

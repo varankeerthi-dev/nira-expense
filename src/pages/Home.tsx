@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera } from "lucide-react";
 import { NiraLogo } from "@/components/NiraLogo";
-import { projects as mockProjects, recentExpenses, recentIncomes, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
+
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 import { useState, useMemo } from "react";
@@ -28,17 +28,50 @@ export default function Home() {
 
   const currentMonth = useMemo(() => new Date(), []);
   const { expenses: dbExpenses, incomes: dbIncomes, totalExpense: dbTotalExp, totalIncome: dbTotalInc, loading: txnLoading } = useRealtimeTransactions(currentMonth);
+  const { transactions: allTransactions } = useRealtimeTransactions(); // all transactions for chart
   const { projects: dbProjects, loading: projLoading } = useRealtimeProjects();
 
-  // Use DB data if logged in and data exists, else mock
-  const hasRealData = !isPreview && !txnLoading;
-  const expenses = hasRealData && dbExpenses.length > 0 ? dbExpenses : null;
-  const incomes = hasRealData && dbIncomes.length > 0 ? dbIncomes : null;
-  const totalExpense = expenses ? dbTotalExp : 109400;
-  const totalIncome = incomes ? dbTotalInc : 185000;
+  const expenses = dbExpenses;
+  const incomes = dbIncomes;
+  const totalExpense = dbTotalExp;
+  const totalIncome = dbTotalInc;
   const netBalance = totalIncome - totalExpense;
 
-  const projects = (!isPreview && !projLoading && dbProjects.length > 0) ? dbProjects : null;
+  const projects = dbProjects;
+
+  // Compute monthly chart data from all transactions
+  const { monthlyExpenseData, monthlyIncomeChartData } = useMemo(() => {
+    const expByMonth: Record<string, number> = {};
+    const incByMonth: Record<string, number> = {};
+    allTransactions.forEach((t) => {
+      const m = format(new Date(t.date), "MMM");
+      if (t.type === "expense") expByMonth[m] = (expByMonth[m] || 0) + t.amount;
+      else incByMonth[m] = (incByMonth[m] || 0) + t.amount;
+    });
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const last6 = months.filter((m) => expByMonth[m] || incByMonth[m]).slice(-6);
+    const fallback = last6.length > 0 ? last6 : [format(new Date(), "MMM")];
+    return {
+      monthlyExpenseData: fallback.map((m) => ({ month: m, amount: expByMonth[m] || 0 })),
+      monthlyIncomeChartData: fallback.map((m) => ({ month: m, amount: incByMonth[m] || 0 })),
+    };
+  }, [allTransactions]);
+
+  // Compute category/source breakdown
+  const categoryColors = ["hsl(162, 63%, 41%)", "hsl(38, 92%, 50%)", "hsl(200, 63%, 45%)", "hsl(262, 63%, 55%)", "hsl(220, 10%, 46%)"];
+  const categoryData = useMemo(() => {
+    const totals: Record<string, number> = {};
+    expenses.forEach((e) => { const c = e.category || "Other"; totals[c] = (totals[c] || 0) + e.amount; });
+    const total = Object.values(totals).reduce((s, v) => s + v, 0) || 1;
+    return Object.entries(totals).map(([name, val], i) => ({ name, value: Math.round((val / total) * 100), color: categoryColors[i % categoryColors.length] }));
+  }, [expenses]);
+
+  const incomeSourceData = useMemo(() => {
+    const totals: Record<string, number> = {};
+    incomes.forEach((i) => { const c = i.category || "Other"; totals[c] = (totals[c] || 0) + i.amount; });
+    const total = Object.values(totals).reduce((s, v) => s + v, 0) || 1;
+    return Object.entries(totals).map(([name, val], i) => ({ name, value: Math.round((val / total) * 100), color: categoryColors[i % categoryColors.length] }));
+  }, [incomes]);
 
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || "Arjun";
   const greeting = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening";
@@ -102,7 +135,7 @@ export default function Home() {
           </button>
         </div>
         <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
-          {projects ? (
+          {projects.length > 0 ? (
             projects.map((project, i) => (
               <motion.div
                 key={project.id}
@@ -121,23 +154,7 @@ export default function Home() {
               </motion.div>
             ))
           ) : (
-            mockProjects.map((project, i) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.08 }}
-                onClick={() => navigate(`/transactions?project=${project.id}`)}
-                className="glass-card rounded-2xl p-4 min-w-[150px] flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
-              >
-                <span className="text-2xl">{project.emoji}</span>
-                <p className="font-semibold text-sm mt-2 truncate">{project.name}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{project.members} members</p>
-                <p className="text-sm font-bold mt-2" style={{ color: `hsl(${project.color})` }}>
-                  {formatINR(project.totalSpent)}
-                </p>
-              </motion.div>
-            ))
+            <p className="text-sm text-muted-foreground py-4">No projects yet. Create one to get started!</p>
           )}
         </div>
       </div>
@@ -151,7 +168,7 @@ export default function Home() {
           </Link>
         </div>
         <div className="space-y-2">
-          {expenses ? (
+          {expenses.length > 0 ? (
             expenses.slice(0, 4).map((txn, i) => (
               <motion.div
                 key={txn.id}
@@ -176,29 +193,6 @@ export default function Home() {
               </motion.div>
             ))
           ) : (
-            recentExpenses.slice(0, 4).map((expense, i) => (
-              <motion.div
-                key={expense.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + i * 0.05 }}
-                className="glass-card rounded-xl p-3 flex items-center gap-3"
-              >
-                <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
-                  {expense.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{expense.title}</p>
-                  <p className="text-xs text-muted-foreground">{expense.projectName} · {expense.date}</p>
-                </div>
-                <div className="flex flex-col items-end gap-0.5">
-                  <p className="font-semibold text-sm expense-amount-negative">-{formatINR(expense.amount)}</p>
-                  <p className="text-[9px] text-muted-foreground">{expense.paidBy}</p>
-                </div>
-              </motion.div>
-            ))
-          )}
-          {expenses && expenses.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">No expenses this month</p>
           )}
         </div>
@@ -213,7 +207,7 @@ export default function Home() {
           </Link>
         </div>
         <div className="space-y-2">
-          {incomes ? (
+          {incomes.length > 0 ? (
             incomes.slice(0, 4).map((txn, i) => (
               <motion.div
                 key={txn.id}
@@ -238,29 +232,6 @@ export default function Home() {
               </motion.div>
             ))
           ) : (
-            recentIncomes.slice(0, 4).map((income, i) => (
-              <motion.div
-                key={income.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + i * 0.05 }}
-                className="glass-card rounded-xl p-3 flex items-center gap-3"
-              >
-                <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
-                  {income.icon}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{income.title}</p>
-                  <p className="text-xs text-muted-foreground">{income.projectName} · {income.date}</p>
-                </div>
-                <div className="flex flex-col items-end gap-0.5">
-                  <p className="font-semibold text-sm text-primary">+{formatINR(income.amount)}</p>
-                  <p className="text-[9px] text-muted-foreground">You</p>
-                </div>
-              </motion.div>
-            ))
-          )}
-          {incomes && incomes.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">No income this month</p>
           )}
         </div>
@@ -302,8 +273,8 @@ export default function Home() {
             <>
               {[
                 { label: "This Month", value: formatINR(totalExpense), icon: Wallet, trend: null },
-                { label: "Transactions", value: String(expenses?.length ?? recentExpenses.length), icon: TrendingDown, trend: "down" },
-                { label: "Avg/Txn", value: formatINR(expenses ? (totalExpense / (expenses.length || 1)) : 2800), icon: TrendingUp, trend: "up" },
+                { label: "Transactions", value: String(expenses.length), icon: TrendingDown, trend: "down" },
+                { label: "Avg/Txn", value: formatINR(expenses.length > 0 ? totalExpense / expenses.length : 0), icon: TrendingUp, trend: "up" },
               ].map((stat, i) => (
                 <motion.div
                   key={stat.label}
@@ -326,8 +297,8 @@ export default function Home() {
             <>
               {[
                 { label: "This Month", value: formatINR(totalIncome), icon: Wallet, trend: null },
-                { label: "Transactions", value: String(incomes?.length ?? recentIncomes.length), icon: TrendingUp, trend: "up" },
-                { label: "Avg/Txn", value: formatINR(incomes ? (totalIncome / (incomes.length || 1)) : 23125), icon: TrendingUp, trend: "up" },
+                { label: "Transactions", value: String(incomes.length), icon: TrendingUp, trend: "up" },
+                { label: "Avg/Txn", value: formatINR(incomes.length > 0 ? totalIncome / incomes.length : 0), icon: TrendingUp, trend: "up" },
               ].map((stat, i) => (
                 <motion.div
                   key={stat.label}
@@ -360,7 +331,7 @@ export default function Home() {
             {dashboardView === "expense" ? "Monthly Spending" : "Monthly Income"}
           </h3>
           <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={dashboardView === "expense" ? monthlyData : monthlyIncomeData} barCategoryGap="25%">
+             <BarChart data={dashboardView === "expense" ? monthlyExpenseData : monthlyIncomeChartData} barCategoryGap="25%">
               <XAxis
                 dataKey="month"
                 axisLine={false}
@@ -369,7 +340,7 @@ export default function Home() {
               />
               <YAxis hide />
               <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
-                {(dashboardView === "expense" ? monthlyData : monthlyIncomeData).map((_, i, arr) => (
+                {(dashboardView === "expense" ? monthlyExpenseData : monthlyIncomeChartData).map((_, i, arr) => (
                   <Cell
                     key={i}
                     fill={i === arr.length - 1

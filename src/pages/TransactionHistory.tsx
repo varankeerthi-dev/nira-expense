@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X } from "lucide-react";
-import { recentExpenses, recentIncomes } from "@/lib/mock-data";
+
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { Link, useSearchParams } from "react-router-dom";
 import { useState, useMemo } from "react";
@@ -54,19 +54,7 @@ export default function TransactionHistory() {
     return grouped;
   }, [filteredDbExpenses, filteredDbIncomes, tab]);
 
-  // Mock data grouping
-  const groupMock = <T extends { date: string }>(items: T[]) =>
-    items.reduce<Record<string, T[]>>((acc, item) => {
-      (acc[item.date] = acc[item.date] || []).push(item);
-      return acc;
-    }, {});
-
-  const mockGrouped = tab === "expense" ? groupMock(recentExpenses) : groupMock(recentIncomes);
-
-  const useReal = !isPreview && !loading;
-  // Show real data view if user is logged in (even if filtered results are empty)
-  const hasAnyRealData = useReal && (dbExpenses.length > 0 || dbIncomes.length > 0 || !!projectFilter);
-  const grouped = hasAnyRealData ? groupDbTxns : mockGrouped;
+  const grouped = groupDbTxns;
 
   return (
     <div className="px-4 pt-10 pb-24 space-y-4">
@@ -163,15 +151,10 @@ export default function TransactionHistory() {
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
           <div className="space-y-2">
             {txns.map((item: any, i: number) => {
-              const isReal = hasAnyRealData;
-              const icon = isReal
-                ? (categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰"))
-                : item.icon;
-              const projectName = isReal ? (item.project_name || "Personal") : item.projectName;
-              const subText = isReal
-                ? `${projectName} · ${item.category || item.source || ""}`
-                : `${projectName} · ${item.category || item.source}`;
-              const addedBy = isReal ? (item.added_by || "You") : (item.paidBy || "You");
+              const icon = categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰");
+              const projectName = item.project_name || "Personal";
+              const subText = `${projectName} · ${item.category || item.source || ""}`;
+              const addedBy = item.added_by || "You";
 
               return (
                 <motion.div
@@ -201,7 +184,7 @@ export default function TransactionHistory() {
         </div>
       ))}
 
-      {hasAnyRealData && Object.keys(grouped).length === 0 && (
+      {Object.keys(grouped).length === 0 && (
         <div className="text-center py-12">
           <p className="text-muted-foreground text-sm">
             No {tab === "expense" ? "expenses" : "income"} for {monthLabel}
