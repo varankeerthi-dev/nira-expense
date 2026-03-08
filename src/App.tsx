@@ -65,6 +65,8 @@ function ProtectedRoutes() {
       <Route path="/join/:code" element={<JoinProject />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </>
+  );
   );
 }
 
