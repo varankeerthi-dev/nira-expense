@@ -38,6 +38,8 @@ export default function AdminDashboard() {
       });
   }, [isAdmin]);
 
+  if (isNative) return <Navigate to="/" replace />;
+
   if (adminLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
