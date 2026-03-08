@@ -30,15 +30,13 @@ export default function Home() {
   const { expenses: dbExpenses, incomes: dbIncomes, totalExpense: dbTotalExp, totalIncome: dbTotalInc, loading: txnLoading } = useRealtimeTransactions(currentMonth);
   const { projects: dbProjects, loading: projLoading } = useRealtimeProjects();
 
-  // Use DB data if logged in and data exists, else mock
-  const hasRealData = !isPreview && !txnLoading;
-  const expenses = hasRealData && dbExpenses.length > 0 ? dbExpenses : null;
-  const incomes = hasRealData && dbIncomes.length > 0 ? dbIncomes : null;
-  const totalExpense = expenses ? dbTotalExp : 109400;
-  const totalIncome = incomes ? dbTotalInc : 185000;
+  const expenses = dbExpenses;
+  const incomes = dbIncomes;
+  const totalExpense = dbTotalExp;
+  const totalIncome = dbTotalInc;
   const netBalance = totalIncome - totalExpense;
 
-  const projects = (!isPreview && !projLoading && dbProjects.length > 0) ? dbProjects : null;
+  const projects = dbProjects;
 
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || "Arjun";
   const greeting = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening";
