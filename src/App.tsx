@@ -48,7 +48,9 @@ function ProtectedRoutes() {
         <Route path="/sms" element={<SmsTransactions />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/export" element={<ExportPage />} />
+        <Route path="/project/:projectId/members" element={<ProjectMembers />} />
       </Route>
+      <Route path="/join/:code" element={<JoinProject />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
