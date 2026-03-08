@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { HandCoins, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { HandCoins, Clock, CheckCircle2, XCircle, Heart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 interface LentTransaction {
   id: string;
@@ -19,23 +20,27 @@ interface LentTransaction {
 const statusConfig = {
   waiting: { label: "Waiting", icon: Clock, color: "text-amber-500" },
   received: { label: "Received", icon: CheckCircle2, color: "text-emerald-500" },
+  sponsored: { label: "I Sponsored", icon: Heart, color: "text-pink-500" },
   never: { label: "Will Never", icon: XCircle, color: "text-destructive" },
 };
 
-const sliderToStatus = (val: number) => {
-  if (val <= 33) return "waiting";
-  if (val <= 66) return "received";
+const sliderToStatus = (val: number): string => {
+  if (val <= 15) return "waiting";
+  if (val <= 45) return "received";
+  if (val <= 75) return "sponsored";
   return "never";
 };
 
-const statusToSlider = (status: string) => {
-  if (status === "received") return 50;
+const statusToSlider = (status: string): number => {
+  if (status === "received") return 33;
+  if (status === "sponsored") return 66;
   if (status === "never") return 100;
-  return 0;
+  return 0; // waiting
 };
 
 export function GetchaTab() {
   const { user } = useAuth();
+  const { formatAmount } = useCurrency();
   const [transactions, setTransactions] = useState<LentTransaction[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -80,7 +85,11 @@ export function GetchaTab() {
         toast.error("Failed to add income entry");
         return;
       }
-      toast.success(`₹${txn.amount} added as income!`);
+      toast.success(`${formatAmount(txn.amount)} added as income!`);
+    }
+
+    if (newStatus === "sponsored") {
+      toast("Marked as sponsored 💝", { description: "Removed from pending list" });
     }
 
     const { error } = await supabase
@@ -106,6 +115,14 @@ export function GetchaTab() {
     );
   }
 
+  // Filter out sponsored & received from the active list
+  const activeTransactions = transactions.filter(
+    (t) => t.lent_status !== "sponsored" && t.lent_status !== "received"
+  );
+  const completedTransactions = transactions.filter(
+    (t) => t.lent_status === "sponsored" || t.lent_status === "received"
+  );
+
   if (transactions.length === 0) {
     return (
       <div className="text-center py-16 text-muted-foreground">
@@ -116,11 +133,19 @@ export function GetchaTab() {
     );
   }
 
+  const categoryLabels: Record<string, string> = {
+    "lent-friend": "Lent to Friend",
+    "lent-dinner": "Paid Their Dinner",
+    "lent-tickets": "Paid Their Tickets",
+    "lent-other": "Lent - Other",
+  };
+
   return (
     <div className="space-y-3">
-      {transactions.map((txn, i) => {
+      {activeTransactions.map((txn, i) => {
         const status = statusConfig[txn.lent_status as keyof typeof statusConfig] || statusConfig.waiting;
         const StatusIcon = status.icon;
+        const catLabel = categoryLabels[txn.category || ""] || txn.category || "Uncategorized";
 
         return (
           <motion.div
@@ -134,11 +159,11 @@ export function GetchaTab() {
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{txn.title}</p>
                 <p className="text-[10px] text-muted-foreground">
-                  {txn.date} · {txn.category || "Uncategorized"} · {txn.payment_method?.toUpperCase()}
+                  {txn.date} · {catLabel} · {txn.payment_method?.toUpperCase()}
                 </p>
               </div>
               <div className="text-right shrink-0 ml-3">
-                <p className="font-bold text-base">₹{txn.amount}</p>
+                <p className="font-bold text-base">{formatAmount(txn.amount)}</p>
                 <div className={`flex items-center gap-1 justify-end ${status.color}`}>
                   <StatusIcon className="h-3 w-3" />
                   <span className="text-[10px] font-medium">{status.label}</span>
@@ -146,25 +171,47 @@ export function GetchaTab() {
               </div>
             </div>
 
-            {txn.lent_status !== "received" && (
-              <div className="space-y-1.5">
-                <Slider
-                  value={[statusToSlider(txn.lent_status)]}
-                  onValueCommit={(val) => handleStatusChange(txn, val)}
-                  max={100}
-                  step={50}
-                  className="w-full"
-                />
-                <div className="flex justify-between text-[9px] text-muted-foreground px-0.5">
-                  <span>⏳ Waiting</span>
-                  <span>✅ Received</span>
-                  <span>❌ Never</span>
-                </div>
+            <div className="space-y-1.5">
+              <Slider
+                defaultValue={[statusToSlider(txn.lent_status)]}
+                onValueCommit={(val) => handleStatusChange(txn, val)}
+                max={100}
+                step={1}
+                className="w-full"
+              />
+              <div className="flex justify-between text-[9px] text-muted-foreground px-0.5">
+                <span>⏳ Waiting</span>
+                <span>✅ Received</span>
+                <span>💝 Sponsored</span>
+                <span>❌ Never</span>
               </div>
-            )}
+            </div>
           </motion.div>
         );
       })}
+
+      {/* Completed / Sponsored section */}
+      {completedTransactions.length > 0 && (
+        <div className="pt-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Settled</p>
+          {completedTransactions.map((txn) => {
+            const status = statusConfig[txn.lent_status as keyof typeof statusConfig] || statusConfig.waiting;
+            const StatusIcon = status.icon;
+            return (
+              <div key={txn.id} className="glass-card rounded-xl p-3 flex items-center gap-3 opacity-60 mb-2">
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate">{txn.title}</p>
+                  <p className="text-[10px] text-muted-foreground">{txn.date}</p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <p className="font-semibold text-sm">{formatAmount(txn.amount)}</p>
+                  <StatusIcon className={`h-3.5 w-3.5 ${status.color}`} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
