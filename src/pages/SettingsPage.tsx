@@ -40,6 +40,7 @@ export default function SettingsPage() {
       title: "Account",
       items: [
         { icon: User, label: "Profile", desc: "Manage your account" },
+        { icon: Coins, label: "Currency", desc: `${currencyInfo.flag} ${currencyInfo.code} — ${currencyInfo.name}`, action: () => setShowCurrencyPicker(true) },
         { icon: Shield, label: "Privacy & Security", desc: "Password, 2FA" },
         { icon: Bell, label: "Notifications", desc: "Push & email alerts" },
       ],
