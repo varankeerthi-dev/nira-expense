@@ -406,6 +406,14 @@ export default function Expenses() {
           {saving ? "Saving..." : activeTab === "expense" ? "Add Expense" : "Add Income"}
         </Button>
       </motion.div>
+      <CreateProjectDialog
+        open={createProjectOpen}
+        onOpenChange={setCreateProjectOpen}
+        onCreated={(project) => {
+          setDbProjects((prev) => [...prev, project]);
+          setSelectedProject(project.id);
+        }}
+      />
     </div>
   );
 }
