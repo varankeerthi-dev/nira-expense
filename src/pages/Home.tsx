@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera } from "lucide-react";
 import { NiraLogo } from "@/components/NiraLogo";
-import { projects as mockProjects, recentExpenses, recentIncomes, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
+
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 import { useState, useMemo } from "react";
