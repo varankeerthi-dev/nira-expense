@@ -64,7 +64,7 @@ export default function TransactionHistory() {
   const mockGrouped = tab === "expense" ? groupMock(recentExpenses) : groupMock(recentIncomes);
 
   const useReal = !isPreview && !loading;
-  const hasRealData = useReal && (tab === "expense" ? dbExpenses.length > 0 : dbIncomes.length > 0);
+  const hasRealData = useReal && (tab === "expense" ? filteredDbExpenses.length > 0 : filteredDbIncomes.length > 0);
   const grouped = hasRealData ? groupDbTxns : mockGrouped;
 
   return (
