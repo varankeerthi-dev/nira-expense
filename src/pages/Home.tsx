@@ -109,7 +109,7 @@ export default function Home() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold">Recent Income</h2>
-          <Link to="/expenses" className="text-sm text-primary font-medium flex items-center gap-1">
+          <Link to="/transactions" className="text-sm text-primary font-medium flex items-center gap-1">
             See all <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
