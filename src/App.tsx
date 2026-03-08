@@ -17,6 +17,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import ExportPage from "@/pages/ExportPage";
 import ProjectMembers from "@/pages/ProjectMembers";
 import JoinProject from "@/pages/JoinProject";
+import { RestorePrompt } from "@/components/RestorePrompt";
 import PendingApproval from "@/pages/PendingApproval";
 import Login from "@/pages/Login";
 import NotFound from "./pages/NotFound";
