@@ -20,8 +20,7 @@ export default function TransactionHistory() {
       return acc;
     }, {});
 
-  const items = tab === "expense" ? recentExpenses : recentIncomes;
-  const grouped = groupBy(items);
+  const grouped = tab === "expense" ? groupBy(recentExpenses) : groupBy(recentIncomes);
 
   return (
     <div className="px-4 pt-10 pb-24 space-y-4">
