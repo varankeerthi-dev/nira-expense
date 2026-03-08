@@ -165,6 +165,18 @@ export default function SettingsPage() {
         Sign Out
       </motion.button>
 
+      {/* Delete Account */}
+      <motion.button
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+        onClick={() => setShowDeleteDialog(true)}
+        className="w-full rounded-2xl p-3.5 flex items-center justify-center gap-2 text-destructive font-medium text-sm opacity-70 hover:opacity-100 transition-opacity"
+      >
+        <Trash2 className="h-4 w-4" />
+        Delete Account
+      </motion.button>
+
       {/* Restore Dialog */}
       <AlertDialog open={showRestoreDialog} onOpenChange={setShowRestoreDialog}>
         <AlertDialogContent>
