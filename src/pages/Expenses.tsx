@@ -268,6 +268,13 @@ export default function Expenses() {
                   <span className="font-medium truncate text-[10px]">{p.name}</span>
                 </button>
               ))}
+              <button
+                onClick={() => setCreateProjectOpen(true)}
+                className="flex items-center gap-1 p-1.5 rounded-lg border border-dashed border-border text-muted-foreground hover:border-primary/40 transition-all"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="text-[10px] font-medium">New</span>
+              </button>
             </div>
           )}
         </div>

@@ -400,6 +400,11 @@ export default function Home() {
         </motion.div>
       </div>
       <ScreenshotExpenseDialog open={screenshotOpen} onOpenChange={setScreenshotOpen} />
+      <CreateProjectDialog
+        open={createProjectOpen}
+        onOpenChange={setCreateProjectOpen}
+        onCreated={() => window.location.reload()}
+      />
     </div>
   );
 }
