@@ -54,7 +54,7 @@ export default function TransactionHistory() {
         <div key={date}>
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
           <div className="space-y-2">
-            {txns.map((item, i) => (
+            {txns.map((item: any, i: number) => (
               <motion.div
                 key={item.id}
                 initial={{ opacity: 0, y: 10 }}
@@ -68,7 +68,7 @@ export default function TransactionHistory() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{item.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {item.projectName} · {"category" in item ? (item as any).category : (item as any).source}
+                    {item.projectName} · {item.category || item.source}
                   </p>
                 </div>
                 <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
