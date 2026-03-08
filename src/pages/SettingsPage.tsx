@@ -69,8 +69,8 @@ export default function SettingsPage() {
     {
       title: "Groups",
       items: [
-        { icon: Share2, label: "Invite Members", desc: "Share invite link or code" },
-        { icon: Lock, label: "Admin Settings", desc: "Manage project roles" },
+        { icon: Share2, label: "Invite Members", desc: "Share invite link or code", action: () => navigate("/") },
+        { icon: Lock, label: "Admin Settings", desc: "Manage project roles", action: () => navigate("/") },
         // Admin dashboard link — web only, admin only
         ...(!isNative && isAdmin
           ? [{ icon: ShieldCheck, label: "Admin Dashboard", desc: "Manage users & approvals", action: () => navigate("/admin") }]
