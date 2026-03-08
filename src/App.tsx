@@ -51,21 +51,22 @@ function ProtectedRoutes() {
     <>
       <RestorePrompt />
       <Routes>
-      <Route element={<AppLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/expenses" element={<Expenses />} />
-        <Route path="/notes" element={<Notes />} />
-        <Route path="/transactions" element={<TransactionHistory />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/sms" element={<SmsTransactions />} />
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/export" element={<ExportPage />} />
-        <Route path="/project/:projectId/members" element={<ProjectMembers />} />
-      </Route>
-      <Route path="/join/:code" element={<JoinProject />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-}
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/expenses" element={<Expenses />} />
+          <Route path="/notes" element={<Notes />} />
+          <Route path="/transactions" element={<TransactionHistory />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/sms" element={<SmsTransactions />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/export" element={<ExportPage />} />
+          <Route path="/project/:projectId/members" element={<ProjectMembers />} />
+        </Route>
+        <Route path="/join/:code" element={<JoinProject />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
+  );
 }
 
 function AppRoutes() {
