@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, UserPlus, Copy, Check, Crown, ShieldCheck,
-  User as UserIcon, MoreVertical, Trash2, ArrowUpCircle
+  User as UserIcon, MoreVertical, Trash2, ArrowUpCircle, Share2
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -129,6 +129,12 @@ export default function ProjectMembers() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleWhatsAppShare = () => {
+    const link = `${window.location.origin}/join/${inviteCode}`;
+    const text = `Join my project "${project?.name || ""}": ${link}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  };
+
   const handlePromoteToAdmin = async (memberId: string) => {
     const { error } = await supabase
       .from("project_members")
@@ -238,6 +244,14 @@ export default function ProjectMembers() {
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
+              <Button
+                size="sm"
+                className="rounded-xl w-full bg-[#25D366] hover:bg-[#1da851] text-white"
+                onClick={handleWhatsAppShare}
+              >
+                <Share2 className="h-4 w-4 mr-1.5" />
+                Share via WhatsApp
+              </Button>
               <p className="text-[10px] text-muted-foreground">
                 Share this link — anyone with it can join the project
               </p>
