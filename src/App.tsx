@@ -64,6 +64,8 @@ function ProtectedRoutes() {
           <Route path="/transactions" element={<TransactionHistory />} />
           <Route path="/calendar" element={<CalendarView />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/sms" element={<SmsTransactions />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/export" element={<ExportPage />} />

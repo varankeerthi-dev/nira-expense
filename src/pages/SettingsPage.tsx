@@ -43,7 +43,7 @@ export default function SettingsPage() {
         { icon: User, label: "Profile", desc: "Manage your account", action: () => navigate("/profile") },
         { icon: Coins, label: "Currency", desc: `${currencyInfo.flag} ${currencyInfo.code} — ${currencyInfo.name}`, action: () => setShowCurrencyPicker(true) },
         { icon: Shield, label: "Privacy & Security", desc: "Password, 2FA", action: () => toast.info("Privacy & Security coming soon!") },
-        { icon: Bell, label: "Notifications", desc: "Push & email alerts", action: () => toast.info("Notification settings coming soon!") },
+        { icon: Bell, label: "Notifications", desc: "Push & email alerts", action: () => navigate("/notifications") },
       ],
     },
     {
