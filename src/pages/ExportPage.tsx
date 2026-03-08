@@ -42,69 +42,138 @@ function generatePdf(
 ) {
   const doc = new jsPDF();
   const monthLabel = format(month, "MMMM yyyy");
+  const pageWidth = doc.internal.pageSize.getWidth();
 
-  doc.setFontSize(18);
-  doc.text(`Expense Report — ${monthLabel}`, 14, 20);
+  // Header bar
+  doc.setFillColor(22, 163, 74);
+  doc.rect(0, 0, pageWidth, 28, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.setTextColor(255, 255, 255);
+  doc.text("NIRA", 14, 14);
   doc.setFontSize(10);
-  doc.setTextColor(100);
-  doc.text(`Generated on ${format(new Date(), "dd MMM yyyy, hh:mm a")} · Currency: ${currencyCode}`, 14, 27);
+  doc.setFont("helvetica", "normal");
+  doc.text(`Expense Report - ${monthLabel}`, 14, 22);
+  doc.setFontSize(8);
+  doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")} | Currency: ${currencyCode}`, pageWidth - 14, 22, { align: "right" });
 
   const getHeaders = () => selectedFields.map((f) => AVAILABLE_FIELDS.find((af) => af.key === f)?.label || f);
 
   const getRow = (item: any) =>
     selectedFields.map((f) => {
-      if (f === "amount") return formatAmount(item.amount || 0);
+      if (f === "amount") return String(item.amount || 0);
       if (f === "date") return item.date ? format(new Date(item.date), "MMM d, yyyy") : "";
-      if (f === "payment_method") return item.payment_method || "cash";
+      if (f === "payment_method") return (item.payment_method || "cash").toUpperCase();
       if (f === "project_name") return item.project_name || "Personal";
-      return item[f] || "—";
+      if (f === "type") return (item.type || "").charAt(0).toUpperCase() + (item.type || "").slice(1);
+      return item[f] || "-";
     });
+
+  let startY = 36;
 
   // Expenses table
   if (expenses.length > 0) {
-    doc.setFontSize(14);
-    doc.setTextColor(0);
-    doc.text("Expenses", 14, 36);
+    doc.setFontSize(12);
+    doc.setTextColor(40, 40, 40);
+    doc.setFont("helvetica", "bold");
+    doc.text("Expenses", 14, startY);
+    startY += 4;
 
     autoTable(doc, {
-      startY: 40,
+      startY,
       head: [getHeaders()],
       body: expenses.map(getRow),
-      theme: "striped",
-      headStyles: { fillColor: [22, 163, 74] },
-      styles: { fontSize: 8, cellPadding: 3 },
+      theme: "grid",
+      headStyles: {
+        fillColor: [239, 68, 68],
+        textColor: [255, 255, 255],
+        fontStyle: "bold",
+        fontSize: 8,
+        cellPadding: 3,
+        halign: "left",
+      },
+      bodyStyles: {
+        fontSize: 8,
+        cellPadding: 3,
+        textColor: [50, 50, 50],
+      },
+      alternateRowStyles: { fillColor: [254, 242, 242] },
+      columnStyles: selectedFields.reduce((acc, f, i) => {
+        if (f === "amount") acc[i] = { halign: "right", fontStyle: "bold" };
+        return acc;
+      }, {} as Record<number, any>),
+      margin: { left: 14, right: 14 },
     });
   }
 
-  const expTableEnd = (doc as any).lastAutoTable?.finalY ?? 46;
+  const expTableEnd = (doc as any).lastAutoTable?.finalY ?? startY + 4;
 
   // Income table
   if (incomes.length > 0) {
-    doc.setFontSize(14);
-    doc.setTextColor(0);
-    doc.text("Income", 14, expTableEnd + 12);
+    doc.setFontSize(12);
+    doc.setTextColor(40, 40, 40);
+    doc.setFont("helvetica", "bold");
+    doc.text("Income", 14, expTableEnd + 10);
 
     autoTable(doc, {
-      startY: expTableEnd + 16,
+      startY: expTableEnd + 14,
       head: [getHeaders()],
       body: incomes.map(getRow),
-      theme: "striped",
-      headStyles: { fillColor: [37, 99, 235] },
-      styles: { fontSize: 8, cellPadding: 3 },
+      theme: "grid",
+      headStyles: {
+        fillColor: [37, 99, 235],
+        textColor: [255, 255, 255],
+        fontStyle: "bold",
+        fontSize: 8,
+        cellPadding: 3,
+        halign: "left",
+      },
+      bodyStyles: {
+        fontSize: 8,
+        cellPadding: 3,
+        textColor: [50, 50, 50],
+      },
+      alternateRowStyles: { fillColor: [239, 246, 255] },
+      columnStyles: selectedFields.reduce((acc, f, i) => {
+        if (f === "amount") acc[i] = { halign: "right", fontStyle: "bold" };
+        return acc;
+      }, {} as Record<number, any>),
+      margin: { left: 14, right: 14 },
     });
   }
 
-  // Summary
-  const incTableEnd = (doc as any).lastAutoTable?.finalY ?? expTableEnd + 20;
+  // Summary box
+  const incTableEnd = (doc as any).lastAutoTable?.finalY ?? expTableEnd + 18;
   const totalExp = expenses.reduce((s, e) => s + (e.amount || 0), 0);
   const totalInc = incomes.reduce((s, i) => s + (i.amount || 0), 0);
+  const net = totalInc - totalExp;
 
-  doc.setFontSize(12);
-  doc.setTextColor(0);
-  doc.text(`Total Expenses: ${formatAmount(totalExp)}`, 14, incTableEnd + 12);
-  doc.text(`Total Income: ${formatAmount(totalInc)}`, 14, incTableEnd + 20);
-  doc.setFontSize(13);
-  doc.text(`Net: ${formatAmount(totalInc - totalExp)}`, 14, incTableEnd + 30);
+  const boxY = incTableEnd + 10;
+  doc.setFillColor(245, 245, 245);
+  doc.roundedRect(14, boxY, pageWidth - 28, 32, 3, 3, "F");
+
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(100, 100, 100);
+  doc.text("Total Expenses", 22, boxY + 10);
+  doc.text("Total Income", pageWidth / 2 - 10, boxY + 10);
+  doc.text("Net Balance", pageWidth - 50, boxY + 10);
+
+  doc.setFontSize(11);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(239, 68, 68);
+  doc.text(formatAmount(totalExp), 22, boxY + 20);
+  doc.setTextColor(37, 99, 235);
+  doc.text(formatAmount(totalInc), pageWidth / 2 - 10, boxY + 20);
+  doc.setTextColor(net >= 0 ? 22 : 239, net >= 0 ? 163 : 68, net >= 0 ? 74 : 68);
+  doc.text(formatAmount(net), pageWidth - 50, boxY + 20);
+
+  // Footer
+  const footerY = doc.internal.pageSize.getHeight() - 10;
+  doc.setFontSize(7);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(160, 160, 160);
+  doc.text("Generated by NIRA - The Best Expense Tracker", pageWidth / 2, footerY, { align: "center" });
 
   return doc;
 }
