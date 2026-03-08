@@ -265,7 +265,7 @@ export default function Expenses() {
           <label className="text-xs font-medium text-muted-foreground">
             {activeTab === "expense" ? "Category" : "Source"}
           </label>
-          <Select>
+          <Select value={category} onValueChange={setCategory}>
             <SelectTrigger className="mt-1 rounded-xl h-10">
               <SelectValue placeholder={activeTab === "expense" ? "Select category" : "Select source"} />
             </SelectTrigger>
