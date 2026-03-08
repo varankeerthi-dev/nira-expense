@@ -1,0 +1,102 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const authHeader = req.headers.get("Authorization")!;
+
+    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { backup_id } = await req.json();
+    if (!backup_id) {
+      return new Response(JSON.stringify({ error: "backup_id required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Get backup record
+    const { data: backup, error: backupError } = await adminClient
+      .from("backups")
+      .select("*")
+      .eq("id", backup_id)
+      .eq("user_id", user.id)
+      .single();
+
+    if (backupError || !backup) {
+      return new Response(JSON.stringify({ error: "Backup not found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Download backup file
+    const { data: fileData, error: downloadError } = await adminClient.storage
+      .from("backups")
+      .download(backup.storage_path);
+
+    if (downloadError || !fileData) {
+      throw new Error(`Download failed: ${downloadError?.message}`);
+    }
+
+    const backupContent = JSON.parse(await fileData.text());
+    const { transactions, notes, projects } = backupContent.data;
+
+    // Restore data - upsert to avoid duplicates
+    const results: Record<string, any> = {};
+
+    if (projects?.length) {
+      const { error } = await adminClient
+        .from("user_projects")
+        .upsert(projects.map((p: any) => ({ ...p, user_id: user.id })), { onConflict: "id" });
+      results.projects = { count: projects.length, error: error?.message };
+    }
+
+    if (transactions?.length) {
+      const { error } = await adminClient
+        .from("transactions")
+        .upsert(transactions.map((t: any) => ({ ...t, user_id: user.id })), { onConflict: "id" });
+      results.transactions = { count: transactions.length, error: error?.message };
+    }
+
+    if (notes?.length) {
+      const { error } = await adminClient
+        .from("notes")
+        .upsert(notes.map((n: any) => ({ ...n, user_id: user.id })), { onConflict: "id" });
+      results.notes = { count: notes.length, error: error?.message };
+    }
+
+    return new Response(JSON.stringify({ success: true, results }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("Restore error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
