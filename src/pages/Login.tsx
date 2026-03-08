@@ -1,7 +1,6 @@
 import { motion } from "framer-motion";
 import { Wallet } from "lucide-react";
 import { lovable } from "@/integrations/lovable";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -11,57 +10,12 @@ export default function Login() {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
-      // Use popup to bypass iframe cookie restrictions in Lovable preview
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          skipBrowserRedirect: true,
-          redirectTo: window.location.origin,
-        },
+      const { error } = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
       });
-
       if (error) {
         toast.error("Sign in failed. Please try again.");
         console.error("Auth error:", error);
-        return;
-      }
-
-      if (data?.url) {
-        const popup = window.open(data.url, "oauth", "width=500,height=600");
-
-        if (!popup) {
-          // Fallback to lovable auth if popup blocked
-          await lovable.auth.signInWithOAuth("google", {
-            redirect_uri: window.location.origin,
-          });
-          return;
-        }
-
-        const messageHandler = (event: MessageEvent) => {
-          if (event.origin === window.location.origin && event.data?.type === "oauth-complete") {
-            popup?.close();
-            window.removeEventListener("message", messageHandler);
-            window.location.reload();
-          }
-        };
-        window.addEventListener("message", messageHandler);
-
-        // Also poll for session in case postMessage doesn't fire
-        const interval = setInterval(async () => {
-          const { data: sessionData } = await supabase.auth.getSession();
-          if (sessionData?.session) {
-            clearInterval(interval);
-            popup?.close();
-            window.removeEventListener("message", messageHandler);
-            window.location.reload();
-          }
-        }, 1000);
-
-        // Clean up after 2 minutes
-        setTimeout(() => {
-          clearInterval(interval);
-          window.removeEventListener("message", messageHandler);
-        }, 120000);
       }
     } catch (err) {
       toast.error("Something went wrong.");
