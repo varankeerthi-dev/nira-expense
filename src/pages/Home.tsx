@@ -141,7 +141,10 @@ export default function Home() {
                 <p className="font-medium text-sm truncate">{income.title}</p>
                 <p className="text-xs text-muted-foreground">{income.projectName} · {income.date}</p>
               </div>
-              <p className="font-semibold text-sm text-primary">+{formatINR(income.amount)}</p>
+              <div className="flex flex-col items-end gap-0.5">
+                <p className="font-semibold text-sm text-primary">+{formatINR(income.amount)}</p>
+                <p className="text-[9px] text-muted-foreground">You</p>
+              </div>
             </motion.div>
           ))}
         </div>

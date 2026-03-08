@@ -111,9 +111,12 @@ export default function TransactionHistory() {
                     {item.projectName} · {item.category || item.source}
                   </p>
                 </div>
-                <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
-                  {tab === "expense" ? "-" : "+"}{formatINR(item.amount)}
-                </p>
+                <div className="flex flex-col items-end gap-0.5">
+                  <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
+                    {tab === "expense" ? "-" : "+"}{formatINR(item.amount)}
+                  </p>
+                  <p className="text-[9px] text-muted-foreground">{item.paidBy || "You"}</p>
+                </div>
               </motion.div>
             ))}
           </div>
