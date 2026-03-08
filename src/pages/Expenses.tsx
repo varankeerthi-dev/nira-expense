@@ -111,6 +111,8 @@ export default function Expenses() {
         <div>
           <label className="text-sm font-medium text-muted-foreground">Title</label>
           <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
             placeholder={activeTab === "expense" ? "e.g. Team Lunch" : "e.g. Monthly Salary"}
             className="mt-1.5 rounded-xl"
           />
@@ -119,8 +121,26 @@ export default function Expenses() {
         {/* Amount */}
         <div>
           <label className="text-sm font-medium text-muted-foreground">Amount (₹)</label>
-          <Input type="number" placeholder="0" className="mt-1.5 rounded-xl text-2xl font-bold h-14" />
+          <Input
+            type="number"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0"
+            className="mt-1.5 rounded-xl text-2xl font-bold h-14"
+          />
         </div>
+
+        {/* Date (show if pre-filled from SMS) */}
+        {date && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground">Date</label>
+            <Input
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="mt-1.5 rounded-xl"
+            />
+          </div>
+        )}
 
         {/* Project */}
         <div>
