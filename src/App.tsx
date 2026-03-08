@@ -11,6 +11,7 @@ import Notes from "@/pages/Notes";
 import SettingsPage from "@/pages/SettingsPage";
 import TransactionHistory from "@/pages/TransactionHistory";
 import SmsTransactions from "@/pages/SmsTransactions";
+import AdminDashboard from "@/pages/AdminDashboard";
 import Login from "@/pages/Login";
 import NotFound from "./pages/NotFound";
 
