@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { StickyNote, HandCoins } from "lucide-react";
+import { StickyNote, HandCoins, Wallet } from "lucide-react";
 import { GetchaTab } from "@/components/GetchaTab";
+import { IOweTab } from "@/components/IOweTab";
 
 // Notes entered in expense entries show up here
 const expenseNotes = [
@@ -12,42 +13,47 @@ const expenseNotes = [
   { id: "7", expenseTitle: "Freelance Tools", category: "Software", note: "Annual Figma subscription renewal", date: "Mar 5", icon: "🛠️" },
 ];
 
+const tabs = [
+  { key: "notes" as const, label: "Notes", icon: StickyNote },
+  { key: "getcha" as const, label: "Getcha", icon: HandCoins },
+  { key: "iowe" as const, label: "I Owe", icon: Wallet },
+];
+
 export default function Notes() {
-  const [activeTab, setActiveTab] = useState<"notes" | "getcha">("notes");
+  const [activeTab, setActiveTab] = useState<"notes" | "getcha" | "iowe">("notes");
+
+  const titleMap = {
+    notes: "Notes",
+    getcha: "Getcha 💸",
+    iowe: "I Owe Them 🤝",
+  };
 
   return (
     <div className="px-4 pt-12 space-y-5 pb-24">
-      <h1 className="text-2xl font-bold tracking-tight">
-        {activeTab === "notes" ? "Notes" : "Getcha 💸"}
-      </h1>
+      <h1 className="text-2xl font-bold tracking-tight">{titleMap[activeTab]}</h1>
 
       {/* Tab Switcher */}
       <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
-        <button
-          onClick={() => setActiveTab("notes")}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-            activeTab === "notes"
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground"
-          }`}
-        >
-          <StickyNote className="h-4 w-4" />
-          Notes
-        </button>
-        <button
-          onClick={() => setActiveTab("getcha")}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
-            activeTab === "getcha"
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground"
-          }`}
-        >
-          <HandCoins className="h-4 w-4" />
-          Getcha
-        </button>
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === tab.key
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      {activeTab === "notes" ? (
+      {activeTab === "notes" && (
         <>
           <p className="text-sm text-muted-foreground">Notes from your expense entries</p>
           <div className="space-y-2.5">
@@ -82,9 +88,10 @@ export default function Notes() {
             </div>
           )}
         </>
-      ) : (
-        <GetchaTab />
       )}
+
+      {activeTab === "getcha" && <GetchaTab />}
+      {activeTab === "iowe" && <IOweTab />}
     </div>
   );
 }
