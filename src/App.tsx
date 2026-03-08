@@ -14,6 +14,7 @@ import Expenses from "@/pages/Expenses";
 import Notes from "@/pages/Notes";
 import SettingsPage from "@/pages/SettingsPage";
 import TransactionHistory from "@/pages/TransactionHistory";
+import CalendarView from "@/pages/CalendarView";
 import SmsTransactions from "@/pages/SmsTransactions";
 import AdminDashboard from "@/pages/AdminDashboard";
 import ExportPage from "@/pages/ExportPage";
@@ -59,6 +60,7 @@ function ProtectedRoutes() {
           <Route path="/expenses" element={<Expenses />} />
           <Route path="/notes" element={<Notes />} />
           <Route path="/transactions" element={<TransactionHistory />} />
+          <Route path="/calendar" element={<CalendarView />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/sms" element={<SmsTransactions />} />
           <Route path="/admin" element={<AdminDashboard />} />
