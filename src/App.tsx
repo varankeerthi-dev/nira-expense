@@ -6,7 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import Home from "@/pages/Home";
 import Expenses from "@/pages/Expenses";
-import Dashboard from "@/pages/Dashboard";
+import Notes from "@/pages/Notes";
 import SettingsPage from "@/pages/SettingsPage";
 import NotFound from "./pages/NotFound";
 
@@ -22,7 +22,7 @@ const App = () => (
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/expenses" element={<Expenses />} />
-            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/notes" element={<Notes />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />

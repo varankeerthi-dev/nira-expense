@@ -1,0 +1,53 @@
+import { motion } from "framer-motion";
+import { StickyNote } from "lucide-react";
+import { recentExpenses } from "@/lib/mock-data";
+
+// Notes entered in expense entries show up here
+const expenseNotes = [
+  { id: "1", expenseTitle: "Team Lunch", category: "Food", note: "Client meeting lunch at Taj", date: "Today", icon: "🍽️" },
+  { id: "2", expenseTitle: "Electricity Bill", category: "Utilities", note: "March billing cycle, paid via BBPS", date: "Today", icon: "⚡" },
+  { id: "3", expenseTitle: "Uber Ride", category: "Transport", note: "Airport pickup for Rahul", date: "Yesterday", icon: "🚗" },
+  { id: "5", expenseTitle: "Groceries", category: "Food", note: "Weekly groceries from BigBasket", date: "Mar 6", icon: "🛒" },
+  { id: "7", expenseTitle: "Freelance Tools", category: "Software", note: "Annual Figma subscription renewal", date: "Mar 5", icon: "🛠️" },
+];
+
+export default function Notes() {
+  return (
+    <div className="px-4 pt-12 space-y-5 pb-24">
+      <h1 className="text-2xl font-bold tracking-tight">Notes</h1>
+      <p className="text-sm text-muted-foreground">Notes from your expense entries</p>
+
+      <div className="space-y-2.5">
+        {expenseNotes.map((note, i) => (
+          <motion.div
+            key={note.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            className="glass-card rounded-xl p-4 space-y-2"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-secondary flex items-center justify-center text-lg">
+                {note.icon}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm">{note.expenseTitle}</p>
+                <p className="text-[10px] text-muted-foreground">{note.category} · {note.date}</p>
+              </div>
+              <StickyNote className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <p className="text-sm text-foreground/80 pl-[46px]">{note.note}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      {expenseNotes.length === 0 && (
+        <div className="text-center py-16 text-muted-foreground">
+          <StickyNote className="h-10 w-10 mx-auto mb-3 opacity-40" />
+          <p className="text-sm">No notes yet</p>
+          <p className="text-xs mt-1">Add notes when creating expenses</p>
+        </div>
+      )}
+    </div>
+  );
+}
