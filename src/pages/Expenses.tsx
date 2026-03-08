@@ -51,6 +51,17 @@ export default function Expenses() {
   const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [dbProjects, setDbProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("user_projects")
+      .select("id, name, emoji")
+      .then(({ data }) => {
+        if (data) setDbProjects(data);
+      });
+  }, [user]);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
   const [customSources, setCustomSources] = useState<{ value: string; label: string }[]>([]);
   const [newCategory, setNewCategory] = useState("");
