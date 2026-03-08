@@ -78,7 +78,7 @@ export default function Expenses() {
 
   const allExpenseCategories = [...expenseCategories, ...customCategories];
   const allIncomeSources = [...incomeSources, ...customSources];
-  const selectedProjectData = projects.find((p) => p.id === selectedProject);
+  const selectedProjectData = dbProjects.find((p) => p.id === selectedProject);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
