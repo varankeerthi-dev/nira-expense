@@ -1,1 +1,4 @@
 project_id = "sutzrzjsynhxwesaayje"
+
+[functions.extract-expenses]
+verify_jwt = false

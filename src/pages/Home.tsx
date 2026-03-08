@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings } from "lucide-react";
+import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera } from "lucide-react";
 import { projects as mockProjects, recentExpenses, recentIncomes, formatINR, monthlyData, monthlyIncomeData, categoryData, incomeSourceData } from "@/lib/mock-data";
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { format } from "date-fns";
+import { ScreenshotExpenseDialog } from "@/components/ScreenshotExpenseDialog";
 
 const categoryIcons: Record<string, string> = {
   food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
@@ -19,6 +20,7 @@ export default function Home() {
   const { user } = useAuth();
   const isPreview = !user;
   const [dashboardView, setDashboardView] = useState<"expense" | "income">("expense");
+  const [screenshotOpen, setScreenshotOpen] = useState(false);
   const navigate = useNavigate();
 
   const currentMonth = useMemo(() => new Date(), []);
@@ -47,6 +49,12 @@ export default function Home() {
           <h1 className="text-2xl font-bold tracking-tight">{displayName.split(" ")[0]}</h1>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setScreenshotOpen(true)}
+            className="h-10 w-10 rounded-full bg-primary flex items-center justify-center"
+          >
+            <Camera className="h-5 w-5 text-primary-foreground" />
+          </button>
           <button
             onClick={() => navigate("/settings")}
             className="h-10 w-10 rounded-full bg-card border border-border flex items-center justify-center"
@@ -415,6 +423,7 @@ export default function Home() {
           </div>
         </motion.div>
       </div>
+      <ScreenshotExpenseDialog open={screenshotOpen} onOpenChange={setScreenshotOpen} />
     </div>
   );
 }

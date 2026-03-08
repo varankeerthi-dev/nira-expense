@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { useApprovalStatus } from "@/hooks/use-approval";
+import { useTransactionNotifications } from "@/hooks/use-transaction-notifications";
 import { AppLayout } from "@/components/AppLayout";
 import Home from "@/pages/Home";
 import Expenses from "@/pages/Expenses";
@@ -26,6 +27,7 @@ function ProtectedRoutes() {
   const { user, loading } = useAuth();
   const { isApproved, loading: approvalLoading } = useApprovalStatus();
   const [searchParams] = useSearchParams();
+  useTransactionNotifications();
   const isPreview = searchParams.get("preview") === "true" || sessionStorage.getItem("preview_mode") === "true";
 
   // Persist preview mode for the session
