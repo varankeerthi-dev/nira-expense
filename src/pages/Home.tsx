@@ -39,6 +39,40 @@ export default function Home() {
 
   const projects = dbProjects;
 
+  // Compute monthly chart data from all transactions
+  const { monthlyExpenseData, monthlyIncomeChartData } = useMemo(() => {
+    const expByMonth: Record<string, number> = {};
+    const incByMonth: Record<string, number> = {};
+    allTransactions.forEach((t) => {
+      const m = format(new Date(t.date), "MMM");
+      if (t.type === "expense") expByMonth[m] = (expByMonth[m] || 0) + t.amount;
+      else incByMonth[m] = (incByMonth[m] || 0) + t.amount;
+    });
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const last6 = months.filter((m) => expByMonth[m] || incByMonth[m]).slice(-6);
+    const fallback = last6.length > 0 ? last6 : [format(new Date(), "MMM")];
+    return {
+      monthlyExpenseData: fallback.map((m) => ({ month: m, amount: expByMonth[m] || 0 })),
+      monthlyIncomeChartData: fallback.map((m) => ({ month: m, amount: incByMonth[m] || 0 })),
+    };
+  }, [allTransactions]);
+
+  // Compute category/source breakdown
+  const categoryColors = ["hsl(162, 63%, 41%)", "hsl(38, 92%, 50%)", "hsl(200, 63%, 45%)", "hsl(262, 63%, 55%)", "hsl(220, 10%, 46%)"];
+  const categoryData = useMemo(() => {
+    const totals: Record<string, number> = {};
+    expenses.forEach((e) => { const c = e.category || "Other"; totals[c] = (totals[c] || 0) + e.amount; });
+    const total = Object.values(totals).reduce((s, v) => s + v, 0) || 1;
+    return Object.entries(totals).map(([name, val], i) => ({ name, value: Math.round((val / total) * 100), color: categoryColors[i % categoryColors.length] }));
+  }, [expenses]);
+
+  const incomeSourceData = useMemo(() => {
+    const totals: Record<string, number> = {};
+    incomes.forEach((i) => { const c = i.category || "Other"; totals[c] = (totals[c] || 0) + i.amount; });
+    const total = Object.values(totals).reduce((s, v) => s + v, 0) || 1;
+    return Object.entries(totals).map(([name, val], i) => ({ name, value: Math.round((val / total) * 100), color: categoryColors[i % categoryColors.length] }));
+  }, [incomes]);
+
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || "Arjun";
   const greeting = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening";
 
