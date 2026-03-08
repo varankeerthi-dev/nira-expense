@@ -15,6 +15,10 @@ const expenseCategories = [
   { value: "entertainment", label: "🎬 Entertainment" },
   { value: "supplies", label: "📦 Supplies" },
   { value: "software", label: "🛠️ Software" },
+  { value: "lent-friend", label: "🤝 Lent to Friend" },
+  { value: "lent-dinner", label: "🍕 Paid Their Dinner" },
+  { value: "lent-tickets", label: "🎬 Paid Their Tickets" },
+  { value: "lent-other", label: "💸 Lent - Other" },
   { value: "other", label: "📋 Other" },
 ];
 
