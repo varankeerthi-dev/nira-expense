@@ -129,6 +129,12 @@ export default function ProjectMembers() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleWhatsAppShare = () => {
+    const link = `${window.location.origin}/join/${inviteCode}`;
+    const text = `Join my project "${project?.name || ""}": ${link}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  };
+
   const handlePromoteToAdmin = async (memberId: string) => {
     const { error } = await supabase
       .from("project_members")
