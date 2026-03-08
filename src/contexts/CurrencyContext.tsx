@@ -79,16 +79,12 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   const currencyInfo = CURRENCIES.find((c) => c.code === currency) || CURRENCIES[0];
 
   const formatAmount = (amount: number) => {
-    const formatted = new Intl.NumberFormat(currencyInfo.locale, {
+    return new Intl.NumberFormat(currencyInfo.locale, {
       style: "currency",
       currency: currencyInfo.code,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
-    
-    // For INR/PKR, replace the default ₹/₨ with a clean version
-    // The Intl formatter sometimes uses a non-standard glyph
-    return formatted;
   };
 
   return (
