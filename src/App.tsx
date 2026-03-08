@@ -27,6 +27,7 @@ function ProtectedRoutes() {
   const { user, loading } = useAuth();
   const { isApproved, loading: approvalLoading } = useApprovalStatus();
   const [searchParams] = useSearchParams();
+  useTransactionNotifications();
   const isPreview = searchParams.get("preview") === "true" || sessionStorage.getItem("preview_mode") === "true";
 
   // Persist preview mode for the session
