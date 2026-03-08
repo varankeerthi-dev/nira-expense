@@ -45,6 +45,7 @@ function ProtectedRoutes() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/sms" element={<SmsTransactions />} />
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/export" element={<ExportPage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
