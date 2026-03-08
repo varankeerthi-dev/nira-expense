@@ -11,6 +11,7 @@ const leftNav = [
 
 const rightNav = [
   { to: "/notes", icon: StickyNote, label: "Notes" },
+  { to: "/sms", icon: MessageSquare, label: "SMS" },
 ];
 
 export function BottomNav() {
