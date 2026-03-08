@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, UserPlus, Copy, Check, Crown, ShieldCheck,
-  User as UserIcon, MoreVertical, Trash2, ArrowUpCircle
+  User as UserIcon, MoreVertical, Trash2, ArrowUpCircle, Share2
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
