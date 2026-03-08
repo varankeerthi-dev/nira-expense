@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown } from "lucide-react";
 import { projects } from "@/lib/mock-data";
@@ -6,7 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 const spendingReasons = [
   { value: "planned", label: "🎯 Planned" },
@@ -42,6 +45,8 @@ const incomeSources = [
 
 export default function Expenses() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const prefill = (location.state as any)?.prefill;
 
   const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
@@ -57,6 +62,9 @@ export default function Expenses() {
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash">("upi");
   const [spendReason, setSpendReason] = useState<string | null>(null);
   const [showExtras, setShowExtras] = useState(false);
+  const [category, setCategory] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const allExpenseCategories = [...expenseCategories, ...customCategories];
   const allIncomeSources = [...incomeSources, ...customSources];
@@ -68,9 +76,46 @@ export default function Expenses() {
     }
   };
 
-  const handleSubmit = () => {
-    setSelectedProject(null);
-    setUploadedFile(null);
+  const handleSubmit = async () => {
+    if (!user) {
+      toast.error("Please log in first");
+      return;
+    }
+    if (!title.trim() || !amount) {
+      toast.error("Title and amount are required");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { error } = await supabase.from("transactions").insert({
+        user_id: user.id,
+        title: title.trim(),
+        amount: parseFloat(amount),
+        type: activeTab,
+        category: category || null,
+        notes: notes || null,
+        payment_method: paymentMethod,
+        project_id: selectedProject || null,
+        date: date || new Date().toISOString().split("T")[0],
+      });
+
+      if (error) throw error;
+
+      toast.success(`${activeTab === "expense" ? "Expense" : "Income"} added!`);
+      setTitle("");
+      setAmount("");
+      setCategory("");
+      setNotes("");
+      setSelectedProject(null);
+      setUploadedFile(null);
+      setSpendReason(null);
+      setDate("");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAddCustom = () => {
@@ -220,7 +265,7 @@ export default function Expenses() {
           <label className="text-xs font-medium text-muted-foreground">
             {activeTab === "expense" ? "Category" : "Source"}
           </label>
-          <Select>
+          <Select value={category} onValueChange={setCategory}>
             <SelectTrigger className="mt-1 rounded-xl h-10">
               <SelectValue placeholder={activeTab === "expense" ? "Select category" : "Select source"} />
             </SelectTrigger>
@@ -296,6 +341,8 @@ export default function Expenses() {
             <div>
               <label className="text-xs font-medium text-muted-foreground">Notes</label>
               <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
                 placeholder={activeTab === "expense" ? "Notes about this expense..." : "Notes about this income..."}
                 className="mt-1 rounded-xl min-h-[50px] resize-none text-sm"
               />
@@ -336,8 +383,8 @@ export default function Expenses() {
         )}
 
         {/* Submit */}
-        <Button className="w-full rounded-xl h-11 text-base font-semibold" onClick={handleSubmit}>
-          {activeTab === "expense" ? "Add Expense" : "Add Income"}
+        <Button className="w-full rounded-xl h-11 text-base font-semibold" onClick={handleSubmit} disabled={saving}>
+          {saving ? "Saving..." : activeTab === "expense" ? "Add Expense" : "Add Income"}
         </Button>
       </motion.div>
     </div>
