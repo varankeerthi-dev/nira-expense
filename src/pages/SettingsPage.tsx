@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import {
   User, Shield, Download, FileText, Bell, HelpCircle,
-  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins, Users
+  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins, Users, Trash2
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
