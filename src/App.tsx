@@ -14,6 +14,8 @@ import TransactionHistory from "@/pages/TransactionHistory";
 import SmsTransactions from "@/pages/SmsTransactions";
 import AdminDashboard from "@/pages/AdminDashboard";
 import ExportPage from "@/pages/ExportPage";
+import ProjectMembers from "@/pages/ProjectMembers";
+import JoinProject from "@/pages/JoinProject";
 import PendingApproval from "@/pages/PendingApproval";
 import Login from "@/pages/Login";
 import NotFound from "./pages/NotFound";
@@ -46,7 +48,9 @@ function ProtectedRoutes() {
         <Route path="/sms" element={<SmsTransactions />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/export" element={<ExportPage />} />
+        <Route path="/project/:projectId/members" element={<ProjectMembers />} />
       </Route>
+      <Route path="/join/:code" element={<JoinProject />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

@@ -71,7 +71,8 @@ export default function Home() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.08 }}
-              className="glass-card rounded-2xl p-4 min-w-[150px] flex-shrink-0"
+              onClick={() => navigate(`/project/${project.id}/members`)}
+              className="glass-card rounded-2xl p-4 min-w-[150px] flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
             >
               <span className="text-2xl">{project.emoji}</span>
               <p className="font-semibold text-sm mt-2 truncate">{project.name}</p>
