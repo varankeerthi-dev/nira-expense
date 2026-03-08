@@ -3,6 +3,7 @@ import {
   User, Shield, Download, FileText, Bell, HelpCircle,
   ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins
 } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useIsNative } from "@/hooks/use-platform";
@@ -39,10 +40,10 @@ export default function SettingsPage() {
     {
       title: "Account",
       items: [
-        { icon: User, label: "Profile", desc: "Manage your account" },
+        { icon: User, label: "Profile", desc: "Manage your account", action: () => toast.info("Profile settings coming soon!") },
         { icon: Coins, label: "Currency", desc: `${currencyInfo.flag} ${currencyInfo.code} — ${currencyInfo.name}`, action: () => setShowCurrencyPicker(true) },
-        { icon: Shield, label: "Privacy & Security", desc: "Password, 2FA" },
-        { icon: Bell, label: "Notifications", desc: "Push & email alerts" },
+        { icon: Shield, label: "Privacy & Security", desc: "Password, 2FA", action: () => toast.info("Privacy & Security coming soon!") },
+        { icon: Bell, label: "Notifications", desc: "Push & email alerts", action: () => toast.info("Notification settings coming soon!") },
       ],
     },
     {
@@ -80,7 +81,7 @@ export default function SettingsPage() {
     {
       title: "Support",
       items: [
-        { icon: HelpCircle, label: "Help & FAQ", desc: "Get help" },
+        { icon: HelpCircle, label: "Help & FAQ", desc: "Get help", action: () => toast.info("Help & FAQ coming soon!") },
       ],
     },
   ];

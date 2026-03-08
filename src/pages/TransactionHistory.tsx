@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X } from "lucide-react";
 import { recentExpenses, recentIncomes } from "@/lib/mock-data";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useState, useMemo } from "react";
 import { format, addMonths, subMonths } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
+import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 
 const categoryIcons: Record<string, string> = {
   food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
@@ -24,19 +25,34 @@ export default function TransactionHistory() {
   const [tab, setTab] = useState<"expense" | "income">("expense");
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const monthLabel = format(currentMonth, "MMMM yyyy");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const projectFilter = searchParams.get("project");
 
   const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
+  const { projects: dbProjects } = useRealtimeProjects();
+
+  const filteredProject = dbProjects.find((p) => p.id === projectFilter);
+
+  // Apply project filter
+  const filteredDbExpenses = useMemo(() => 
+    projectFilter ? dbExpenses.filter((t) => t.project_id === projectFilter) : dbExpenses, 
+    [dbExpenses, projectFilter]
+  );
+  const filteredDbIncomes = useMemo(() => 
+    projectFilter ? dbIncomes.filter((t) => t.project_id === projectFilter) : dbIncomes, 
+    [dbIncomes, projectFilter]
+  );
 
   // Group real DB transactions by date
   const groupDbTxns = useMemo(() => {
-    const items = tab === "expense" ? dbExpenses : dbIncomes;
+    const items = tab === "expense" ? filteredDbExpenses : filteredDbIncomes;
     const grouped: Record<string, typeof items> = {};
     items.forEach((t) => {
       const dateKey = format(new Date(t.date), "MMM d, yyyy");
       (grouped[dateKey] = grouped[dateKey] || []).push(t);
     });
     return grouped;
-  }, [dbExpenses, dbIncomes, tab]);
+  }, [filteredDbExpenses, filteredDbIncomes, tab]);
 
   // Mock data grouping
   const groupMock = <T extends { date: string }>(items: T[]) =>
@@ -48,7 +64,7 @@ export default function TransactionHistory() {
   const mockGrouped = tab === "expense" ? groupMock(recentExpenses) : groupMock(recentIncomes);
 
   const useReal = !isPreview && !loading;
-  const hasRealData = useReal && (tab === "expense" ? dbExpenses.length > 0 : dbIncomes.length > 0);
+  const hasRealData = useReal && (tab === "expense" ? filteredDbExpenses.length > 0 : filteredDbIncomes.length > 0);
   const grouped = hasRealData ? groupDbTxns : mockGrouped;
 
   return (
@@ -68,6 +84,20 @@ export default function TransactionHistory() {
           </Link>
         </div>
       </div>
+
+      {/* Project Filter Badge */}
+      {filteredProject && (
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary/10 border border-primary/20">
+          <span className="text-base">{filteredProject.emoji}</span>
+          <span className="font-medium text-sm flex-1">{filteredProject.name}</span>
+          <button
+            onClick={() => setSearchParams({})}
+            className="h-5 w-5 rounded-full bg-muted flex items-center justify-center"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       {/* Tab Switcher */}
       <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
