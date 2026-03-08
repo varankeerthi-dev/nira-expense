@@ -1,18 +1,36 @@
 import { motion } from "framer-motion";
 import {
   User, Shield, Download, FileText, Bell, HelpCircle,
-  ChevronRight, LogOut, Share2, Lock, ShieldCheck
+  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useIsNative } from "@/hooks/use-platform";
 import { useNavigate } from "react-router-dom";
+import { useCreateBackup, useLatestBackup, useBackups, useRestoreBackup } from "@/hooks/use-backup";
+import { format } from "date-fns";
+import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function SettingsPage() {
   const { user, signOut } = useAuth();
   const { isAdmin } = useIsAdmin();
   const isNative = useIsNative();
   const navigate = useNavigate();
+  const createBackup = useCreateBackup();
+  const { data: latestBackup } = useLatestBackup();
+  const { data: allBackups } = useBackups();
+  const restoreBackup = useRestoreBackup();
+  const [showRestoreDialog, setShowRestoreDialog] = useState(false);
 
   const settingsSections = [
     {
@@ -26,7 +44,21 @@ export default function SettingsPage() {
     {
       title: "Data",
       items: [
-        { icon: Download, label: "Backup to Google Drive", desc: "Auto-sync your data" },
+        {
+          icon: CloudUpload,
+          label: "Backup Now",
+          desc: latestBackup
+            ? `Last backup: ${format(new Date(latestBackup.created_at), "MMM d, h:mm a")}`
+            : "Create a cloud backup of all your data",
+          action: () => createBackup.mutate("manual"),
+          loading: createBackup.isPending,
+        },
+        {
+          icon: RotateCcw,
+          label: "Restore from Backup",
+          desc: allBackups?.length ? `${allBackups.length} backup(s) available` : "No backups yet",
+          action: () => allBackups?.length && setShowRestoreDialog(true),
+        },
         { icon: FileText, label: "Export as PDF", desc: "Download expense reports", action: () => navigate("/export") },
       ],
     },
@@ -115,6 +147,33 @@ export default function SettingsPage() {
         <LogOut className="h-4 w-4" />
         Sign Out
       </motion.button>
+
+      {/* Restore Dialog */}
+      <AlertDialog open={showRestoreDialog} onOpenChange={setShowRestoreDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore from Backup</AlertDialogTitle>
+            <AlertDialogDescription>
+              {latestBackup && (
+                <>
+                  Restore from backup created on{" "}
+                  <strong>{format(new Date(latestBackup.created_at), "PPP 'at' p")}</strong>?
+                  This will merge data with your current records.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => latestBackup && restoreBackup.mutate(latestBackup.id)}
+              disabled={restoreBackup.isPending}
+            >
+              {restoreBackup.isPending ? "Restoring..." : "Restore"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import ExportPage from "@/pages/ExportPage";
 import ProjectMembers from "@/pages/ProjectMembers";
 import JoinProject from "@/pages/JoinProject";
+import { RestorePrompt } from "@/components/RestorePrompt";
 import PendingApproval from "@/pages/PendingApproval";
 import Login from "@/pages/Login";
 import NotFound from "./pages/NotFound";
@@ -47,21 +48,24 @@ function ProtectedRoutes() {
   if (!isPreview && !isApproved) return <PendingApproval />;
 
   return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/expenses" element={<Expenses />} />
-        <Route path="/notes" element={<Notes />} />
-        <Route path="/transactions" element={<TransactionHistory />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/sms" element={<SmsTransactions />} />
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/export" element={<ExportPage />} />
-        <Route path="/project/:projectId/members" element={<ProjectMembers />} />
-      </Route>
-      <Route path="/join/:code" element={<JoinProject />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <>
+      <RestorePrompt />
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/expenses" element={<Expenses />} />
+          <Route path="/notes" element={<Notes />} />
+          <Route path="/transactions" element={<TransactionHistory />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/sms" element={<SmsTransactions />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/export" element={<ExportPage />} />
+          <Route path="/project/:projectId/members" element={<ProjectMembers />} />
+        </Route>
+        <Route path="/join/:code" element={<JoinProject />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   );
 }
 
