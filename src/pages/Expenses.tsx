@@ -383,8 +383,8 @@ export default function Expenses() {
         )}
 
         {/* Submit */}
-        <Button className="w-full rounded-xl h-11 text-base font-semibold" onClick={handleSubmit}>
-          {activeTab === "expense" ? "Add Expense" : "Add Income"}
+        <Button className="w-full rounded-xl h-11 text-base font-semibold" onClick={handleSubmit} disabled={saving}>
+          {saving ? "Saving..." : activeTab === "expense" ? "Add Expense" : "Add Income"}
         </Button>
       </motion.div>
     </div>
