@@ -36,6 +36,8 @@ export default function SettingsPage() {
   const restoreBackup = useRestoreBackup();
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { currency, setCurrency, currencyInfo } = useCurrency();
   const { projects } = useRealtimeProjects();
 
