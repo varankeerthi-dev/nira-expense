@@ -240,6 +240,43 @@ export default function SettingsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {/* Delete Account Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-destructive">Delete Account</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your account and all data will be permanently deleted after{" "}
+              <strong>30 days</strong>. You can cancel this during the 30-day period by logging back in.
+              This action cannot be undone after that.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleting}
+              onClick={async () => {
+                setDeleting(true);
+                try {
+                  const { error } = await supabase
+                    .from("account_deletion_requests" as any)
+                    .insert({ user_id: user?.id } as any);
+                  if (error) throw error;
+                  toast.success("Account scheduled for deletion in 30 days. Log back in to cancel.");
+                  await signOut();
+                } catch (e: any) {
+                  toast.error(e.message || "Failed to request deletion");
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+            >
+              {deleting ? "Processing..." : "Delete My Account"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
