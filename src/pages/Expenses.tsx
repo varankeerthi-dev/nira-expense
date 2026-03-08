@@ -100,6 +100,7 @@ export default function Expenses() {
 
     setSaving(true);
     try {
+      const isLentCategory = category?.startsWith("lent-");
       const { error } = await supabase.from("transactions").insert({
         user_id: user.id,
         title: title.trim(),
@@ -110,6 +111,7 @@ export default function Expenses() {
         payment_method: paymentMethod,
         project_id: selectedProject || null,
         date: date || new Date().toISOString().split("T")[0],
+        lent_status: isLentCategory ? "waiting" : null,
       });
 
       if (error) throw error;
