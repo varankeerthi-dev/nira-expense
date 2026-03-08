@@ -178,6 +178,43 @@ export default function SettingsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Currency Picker Dialog */}
+      <AlertDialog open={showCurrencyPicker} onOpenChange={setShowCurrencyPicker}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Choose Currency</AlertDialogTitle>
+            <AlertDialogDescription>
+              All transactions and reports will display in this currency.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="grid grid-cols-2 gap-2 max-h-[320px] overflow-y-auto pr-1 py-2">
+            {CURRENCIES.map((c) => (
+              <button
+                key={c.code}
+                onClick={async () => {
+                  await setCurrency(c.code);
+                  setShowCurrencyPicker(false);
+                }}
+                className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all text-sm ${
+                  currency === c.code
+                    ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                    : "border-border bg-background hover:bg-secondary/50"
+                }`}
+              >
+                <span className="text-lg">{c.flag}</span>
+                <div className="min-w-0">
+                  <p className="font-semibold text-xs">{c.code}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{c.name}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
