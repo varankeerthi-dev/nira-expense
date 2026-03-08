@@ -12,7 +12,7 @@ export default function JoinProject() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [invite, setInvite] = useState<any>(null);
-  const [project, setProject] = useState<any>(null);
+  const [project, setProject] = useState<{ id: string; name: string; emoji: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
@@ -20,10 +20,9 @@ export default function JoinProject() {
   useEffect(() => {
     if (!code) return;
 
+    // Use security-definer function to get project info (bypasses RLS for non-members)
     supabase
-      .from("project_invites")
-      .select("id, project_id, invite_code, expires_at, accepted_at")
-      .eq("invite_code", code)
+      .rpc("get_project_by_invite_code", { _invite_code: code })
       .single()
       .then(({ data, error: err }) => {
         if (err || !data) {
@@ -31,26 +30,27 @@ export default function JoinProject() {
           setLoading(false);
           return;
         }
-        if (data.accepted_at) {
+        if (data.already_accepted) {
           setError("This invite has already been used");
           setLoading(false);
           return;
         }
-        if (new Date(data.expires_at) < new Date()) {
+        if (data.expired) {
           setError("This invite has expired");
           setLoading(false);
           return;
         }
-        setInvite(data);
 
-        // Fetch project info
+        setProject({ id: data.project_id, name: data.project_name, emoji: data.project_emoji });
+
+        // Also fetch the invite row for the ID (needed to mark accepted)
         supabase
-          .from("user_projects")
-          .select("id, name, emoji")
-          .eq("id", data.project_id)
+          .from("project_invites")
+          .select("id, invited_by")
+          .eq("invite_code", code)
           .single()
-          .then(({ data: proj }) => {
-            setProject(proj);
+          .then(({ data: inv }) => {
+            setInvite(inv);
             setLoading(false);
           });
       });
@@ -122,6 +122,31 @@ export default function JoinProject() {
           <h1 className="text-xl font-bold">{error}</h1>
           <p className="text-sm text-muted-foreground">Ask the project owner for a new invite link.</p>
           <Button variant="secondary" onClick={() => navigate("/")}>Go Home</Button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-background">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-sm space-y-6 text-center"
+        >
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center text-4xl">
+              {project?.emoji}
+            </div>
+            <h1 className="text-xl font-bold">Join "{project?.name}"</h1>
+            <p className="text-sm text-muted-foreground">
+              Please log in or sign up to join this project
+            </p>
+          </div>
+          <Button className="w-full rounded-xl h-12" onClick={() => navigate("/login")}>
+            Log In / Sign Up
+          </Button>
         </motion.div>
       </div>
     );
