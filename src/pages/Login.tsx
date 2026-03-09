@@ -30,15 +30,48 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Detect if running in standalone APK or custom domain
+  const isStandaloneApp = () => {
+    const hostname = window.location.hostname;
+    return (
+      !hostname.includes("lovable.app") &&
+      !hostname.includes("lovableproject.com") &&
+      !hostname.includes("localhost")
+    );
+  };
+
   const handleOAuthSignIn = async (provider: "google" | "apple") => {
     setOauthLoading(provider);
     try {
-      const { error } = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: window.location.origin,
-      });
-      if (error) {
-        toast.error("Sign in failed. Please try again.");
-        console.error("Auth error:", error);
+      if (isStandaloneApp()) {
+        // Bypass auth-bridge for standalone APK
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo: window.location.origin,
+            skipBrowserRedirect: true,
+          },
+        });
+
+        if (error) {
+          toast.error("Sign in failed. Please try again.");
+          console.error("Auth error:", error);
+          return;
+        }
+
+        // Redirect manually to OAuth provider
+        if (data?.url) {
+          window.location.href = data.url;
+        }
+      } else {
+        // Use Lovable auth-bridge for web preview
+        const { error } = await lovable.auth.signInWithOAuth(provider, {
+          redirect_uri: window.location.origin,
+        });
+        if (error) {
+          toast.error("Sign in failed. Please try again.");
+          console.error("Auth error:", error);
+        }
       }
     } catch (err) {
       toast.error("Something went wrong.");
