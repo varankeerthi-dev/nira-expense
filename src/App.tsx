@@ -18,6 +18,7 @@ import CalendarView from "@/pages/CalendarView";
 import SmsTransactions from "@/pages/SmsTransactions";
 import AdminDashboard from "@/pages/AdminDashboard";
 import ExportPage from "@/pages/ExportPage";
+import FAQPage from "@/pages/FAQPage";
 import ProfilePage from "@/pages/ProfilePage";
 import NotificationsPage from "@/pages/NotificationsPage";
 import ProjectMembers from "@/pages/ProjectMembers";
