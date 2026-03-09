@@ -154,7 +154,7 @@ export default function Home() {
               </motion.div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground py-4">No projects yet. Create one to get started!</p>
+            <p className="text-sm text-muted-foreground py-4">No accounts yet. Create one to get started!</p>
           )}
         </div>
       </div>
