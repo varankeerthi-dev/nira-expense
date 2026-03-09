@@ -56,7 +56,7 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xs mx-auto rounded-2xl">
         <DialogHeader>
-          <DialogTitle>New Project</DialogTitle>
+          <DialogTitle>New Expense Account</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 mt-2">
           <div>
