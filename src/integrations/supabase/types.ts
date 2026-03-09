@@ -162,6 +162,7 @@ export type Database = {
           invited_by: string
           invited_email: string | null
           project_id: string
+          relationship: string | null
         }
         Insert: {
           accepted_at?: string | null
@@ -172,6 +173,7 @@ export type Database = {
           invited_by: string
           invited_email?: string | null
           project_id: string
+          relationship?: string | null
         }
         Update: {
           accepted_at?: string | null
@@ -182,6 +184,7 @@ export type Database = {
           invited_by?: string
           invited_email?: string | null
           project_id?: string
+          relationship?: string | null
         }
         Relationships: [
           {
