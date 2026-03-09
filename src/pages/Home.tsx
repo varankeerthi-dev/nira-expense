@@ -60,6 +60,23 @@ export default function Home() {
     };
   }, [allTransactions]);
 
+  // Category breakdown for selected month bar
+  const monthCategoryBreakdown = useMemo(() => {
+    if (!selectedMonth) return [];
+    const totals: Record<string, number> = {};
+    const typeFilter = dashboardView;
+    allTransactions.forEach((t) => {
+      if (t.type !== typeFilter) return;
+      const m = format(new Date(t.date), "MMM");
+      if (m !== selectedMonth) return;
+      const c = t.category || "Other";
+      totals[c] = (totals[c] || 0) + t.amount;
+    });
+    return Object.entries(totals)
+      .sort(([, a], [, b]) => b - a)
+      .map(([name, amount], i) => ({ name, amount, color: categoryColors[i % categoryColors.length] }));
+  }, [selectedMonth, allTransactions, dashboardView]);
+
   // Compute category/source breakdown
   const categoryColors = ["hsl(162, 63%, 41%)", "hsl(38, 92%, 50%)", "hsl(200, 63%, 45%)", "hsl(262, 63%, 55%)", "hsl(220, 10%, 46%)"];
   const categoryData = useMemo(() => {
