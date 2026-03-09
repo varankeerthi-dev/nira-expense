@@ -64,15 +64,13 @@ export default function Home() {
   const categoryData = useMemo(() => {
     const totals: Record<string, number> = {};
     expenses.forEach((e) => { const c = e.category || "Other"; totals[c] = (totals[c] || 0) + e.amount; });
-    const total = Object.values(totals).reduce((s, v) => s + v, 0) || 1;
-    return Object.entries(totals).map(([name, val], i) => ({ name, value: Math.round((val / total) * 100), color: categoryColors[i % categoryColors.length] }));
+    return Object.entries(totals).map(([name, val], i) => ({ name, amount: val, color: categoryColors[i % categoryColors.length] }));
   }, [expenses]);
 
   const incomeSourceData = useMemo(() => {
     const totals: Record<string, number> = {};
     incomes.forEach((i) => { const c = i.category || "Other"; totals[c] = (totals[c] || 0) + i.amount; });
-    const total = Object.values(totals).reduce((s, v) => s + v, 0) || 1;
-    return Object.entries(totals).map(([name, val], i) => ({ name, value: Math.round((val / total) * 100), color: categoryColors[i % categoryColors.length] }));
+    return Object.entries(totals).map(([name, val], i) => ({ name, amount: val, color: categoryColors[i % categoryColors.length] }));
   }, [incomes]);
 
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || "Arjun";
