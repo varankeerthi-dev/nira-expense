@@ -107,6 +107,8 @@ export default function Expenses() {
     setSaving(true);
     try {
       const isLentCategory = category?.startsWith("lent-");
+      const isSavingsCategory = category === "savings";
+      
       const { error } = await supabase.from("transactions").insert({
         user_id: user.id,
         title: title.trim(),
@@ -122,7 +124,30 @@ export default function Expenses() {
 
       if (error) throw error;
 
-      toast.success(`${activeTab === "expense" ? "Expense" : "Income"} added!`);
+      // Auto-add to savings when category is "savings"
+      if (isSavingsCategory) {
+        const currentMonth = format(new Date(), "MMMM yyyy");
+        if (activeTab === "expense") {
+          // Expense with savings category = money going TO savings
+          await supabase.from("user_savings").insert({
+            user_id: user.id,
+            amount: parseFloat(amount),
+            type: "cash",
+            month: currentMonth,
+          });
+        }
+        if (activeTab === "income") {
+          // Income with savings category = parking money to savings
+          await supabase.from("user_savings").insert({
+            user_id: user.id,
+            amount: parseFloat(amount),
+            type: "cash",
+            month: currentMonth,
+          });
+        }
+      }
+
+      toast.success(`${activeTab === "expense" ? "Expense" : "Income"} added!${isSavingsCategory ? " Also added to savings 🐷" : ""}`);
       setTitle("");
       setAmount("");
       setCategory("");
