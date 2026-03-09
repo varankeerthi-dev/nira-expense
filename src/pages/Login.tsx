@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { z } from "zod";
 import { Link } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
 
 const passwordSchema = z
   .string()
