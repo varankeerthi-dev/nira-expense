@@ -28,6 +28,7 @@ import PendingApproval from "@/pages/PendingApproval";
 import Login from "@/pages/Login";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import OAuthCallback from "./pages/OAuthCallback";
 
 const queryClient = new QueryClient();
 
