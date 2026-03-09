@@ -51,11 +51,13 @@ export function useTransactionNotifications() {
             .single();
 
           const addedBy = profile?.display_name || profile?.email?.split("@")[0] || "Someone";
-          const amount = new Intl.NumberFormat("en-IN", {
+          let amount = new Intl.NumberFormat("en-IN", {
             style: "currency",
             currency: "INR",
             maximumFractionDigits: 0,
           }).format(newTxn.amount);
+          
+          amount = amount.replace(/₨|Rs\.?|INR/gi, "₹");
 
           const message = `${addedBy} added ${newTxn.type === "income" ? "income" : "expense"}: ${newTxn.title} (${amount})`;
 
