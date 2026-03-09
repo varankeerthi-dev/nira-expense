@@ -48,7 +48,7 @@ export default function Notes() {
   const titleMap = {
     getcha: "Getcha 💸",
     iowe: "I Owe Them 🤝",
-    notes: "That money? 🤝",
+    notes: "Notes 📝",
   };
 
   return (
