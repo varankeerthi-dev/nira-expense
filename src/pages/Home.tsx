@@ -347,7 +347,15 @@ export default function Home() {
             {dashboardView === "expense" ? "Monthly Spending" : "Monthly Income"}
           </h3>
           <ResponsiveContainer width="100%" height={180}>
-             <BarChart data={dashboardView === "expense" ? monthlyExpenseData : monthlyIncomeChartData} barCategoryGap="25%">
+             <BarChart
+               data={dashboardView === "expense" ? monthlyExpenseData : monthlyIncomeChartData}
+               barCategoryGap="25%"
+               onClick={(data) => {
+                 if (data?.activeLabel) {
+                   setSelectedMonth(prev => prev === data.activeLabel ? null : (data.activeLabel as string));
+                 }
+               }}
+             >
               <XAxis
                 dataKey="month"
                 axisLine={false}
@@ -355,19 +363,71 @@ export default function Home() {
                 tick={{ fontSize: 11, fill: "hsl(220, 10%, 46%)" }}
               />
               <YAxis hide />
-              <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
-                {(dashboardView === "expense" ? monthlyExpenseData : monthlyIncomeChartData).map((_, i, arr) => (
+              <Bar dataKey="amount" radius={[8, 8, 0, 0]} className="cursor-pointer">
+                {(dashboardView === "expense" ? monthlyExpenseData : monthlyIncomeChartData).map((entry, i, arr) => (
                   <Cell
                     key={i}
-                    fill={i === arr.length - 1
-                      ? dashboardView === "expense" ? "hsl(162, 63%, 41%)" : "hsl(38, 92%, 50%)"
-                      : "hsl(150, 15%, 90%)"
+                    fill={selectedMonth === entry.month
+                      ? dashboardView === "expense" ? "hsl(162, 63%, 30%)" : "hsl(38, 92%, 40%)"
+                      : i === arr.length - 1
+                        ? dashboardView === "expense" ? "hsl(162, 63%, 41%)" : "hsl(38, 92%, 50%)"
+                        : "hsl(150, 15%, 90%)"
                     }
+                    stroke={selectedMonth === entry.month ? "hsl(162, 63%, 25%)" : "none"}
+                    strokeWidth={selectedMonth === entry.month ? 2 : 0}
                   />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+
+          {/* Month Category Breakup */}
+          <AnimatePresence>
+            {selectedMonth && monthCategoryBreakdown.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+              >
+                <div className="mt-4 pt-4 border-t border-border">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-semibold text-muted-foreground">
+                      {selectedMonth} — {dashboardView === "expense" ? "Category" : "Source"} Breakup
+                    </h4>
+                    <button onClick={() => setSelectedMonth(null)} className="h-5 w-5 rounded-full bg-muted flex items-center justify-center">
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {monthCategoryBreakdown.map((cat) => {
+                      const total = monthCategoryBreakdown.reduce((s, c) => s + c.amount, 0);
+                      const pct = total > 0 ? (cat.amount / total) * 100 : 0;
+                      return (
+                        <div key={cat.name}>
+                          <div className="flex items-center justify-between text-xs mb-1">
+                            <div className="flex items-center gap-2">
+                              <div className="h-2.5 w-2.5 rounded-full" style={{ background: cat.color }} />
+                              <span className="capitalize">{categoryIcons[cat.name.toLowerCase()] || "📋"} {cat.name}</span>
+                            </div>
+                            <span className="font-semibold">{formatINR(cat.amount)}</span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${pct}%` }}
+                              className="h-full rounded-full"
+                              style={{ background: cat.color }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
 
         {/* Category / Source Breakdown */}
