@@ -459,18 +459,34 @@ export default function Expenses() {
               setSaving(true);
               try {
                 const currentMonth = format(new Date(), "MMMM yyyy");
+                // 1. Save as income transaction
+                const { error } = await supabase.from("transactions").insert({
+                  user_id: user.id,
+                  title: title.trim() || "Parked to Savings",
+                  amount: parseFloat(amount),
+                  type: "income",
+                  category: "savings",
+                  payment_method: paymentMethod,
+                  date: date || new Date().toISOString().split("T")[0],
+                });
+                if (error) throw error;
+
+                // 2. Also park to user_savings (auto-create month entry)
                 await supabase.from("user_savings").insert({
                   user_id: user.id,
                   amount: parseFloat(amount),
                   type: "cash",
                   month: currentMonth,
                 });
-                toast.success("Parked to savings! 🐷");
+
+                toast.success("Saved as income & parked to savings! 🐷");
                 setAmount("");
                 setTitle("");
                 setCategory("");
+                setNotes("");
+                setDate("");
               } catch (err: any) {
-                toast.error("Failed to park savings");
+                toast.error(err.message || "Failed to park savings");
               } finally {
                 setSaving(false);
               }
