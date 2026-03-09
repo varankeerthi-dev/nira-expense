@@ -273,12 +273,12 @@ export default function Expenses() {
         </div>
 
         {/* Payment Method */}
-        <div className="flex items-center gap-2 p-1 rounded-xl bg-secondary w-fit overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary w-fit overflow-x-auto max-w-full">
           <button
             onClick={() => setPaymentMethod("upi")}
-            className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
               paymentMethod === "upi"
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground"
             }`}
           >
@@ -286,9 +286,9 @@ export default function Expenses() {
           </button>
           <button
             onClick={() => setPaymentMethod("cash")}
-            className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
               paymentMethod === "cash"
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground"
             }`}
           >
@@ -297,13 +297,13 @@ export default function Expenses() {
           {activeTab === "expense" && (
             <button
               onClick={() => setPaymentMethod("savings")}
-              className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
                 paymentMethod === "savings"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground"
               }`}
             >
-              💰 From Savings
+              💰 Savings
             </button>
           )}
         </div>
