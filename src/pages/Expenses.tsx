@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown } from "lucide-react";
+import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown, PiggyBank } from "lucide-react";
+import { format } from "date-fns";
 import { CreateProjectDialog } from "@/components/CreateProjectDialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ const expenseCategories = [
   { value: "entertainment", label: "🎬 Entertainment" },
   { value: "supplies", label: "📦 Supplies" },
   { value: "software", label: "🛠️ Software" },
+  { value: "savings", label: "🐷 Savings" },
   { value: "lent-friend", label: "🤝 Lent to Friend" },
   { value: "lent-dinner", label: "🍕 Paid Their Dinner" },
   { value: "lent-tickets", label: "🎬 Paid Their Tickets" },
@@ -42,6 +44,7 @@ const incomeSources = [
   { value: "appa-pappa", label: "👨‍👦 Appa/Pappa's love" },
   { value: "ma-amma", label: "👩‍👦 Ma/Amma's love" },
   { value: "sister", label: "👧 Sister given" },
+  { value: "savings", label: "🐷 Savings" },
   { value: "refund", label: "🔄 Refund" },
   { value: "other", label: "📋 Other" },
 ];
@@ -104,6 +107,8 @@ export default function Expenses() {
     setSaving(true);
     try {
       const isLentCategory = category?.startsWith("lent-");
+      const isSavingsCategory = category === "savings";
+      
       const { error } = await supabase.from("transactions").insert({
         user_id: user.id,
         title: title.trim(),
@@ -119,7 +124,30 @@ export default function Expenses() {
 
       if (error) throw error;
 
-      toast.success(`${activeTab === "expense" ? "Expense" : "Income"} added!`);
+      // Auto-add to savings when category is "savings"
+      if (isSavingsCategory) {
+        const currentMonth = format(new Date(), "MMMM yyyy");
+        if (activeTab === "expense") {
+          // Expense with savings category = money going TO savings
+          await supabase.from("user_savings").insert({
+            user_id: user.id,
+            amount: parseFloat(amount),
+            type: "cash",
+            month: currentMonth,
+          });
+        }
+        if (activeTab === "income") {
+          // Income with savings category = parking money to savings
+          await supabase.from("user_savings").insert({
+            user_id: user.id,
+            amount: parseFloat(amount),
+            type: "cash",
+            month: currentMonth,
+          });
+        }
+      }
+
+      toast.success(`${activeTab === "expense" ? "Expense" : "Income"} added!${isSavingsCategory ? " Also added to savings 🐷" : ""}`);
       setTitle("");
       setAmount("");
       setCategory("");
@@ -416,6 +444,42 @@ export default function Expenses() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* Park to Savings - income only */}
+        {activeTab === "income" && (
+          <Button
+            variant="outline"
+            className="w-full rounded-xl h-11 text-sm font-semibold border-primary/30 text-primary hover:bg-primary/5"
+            onClick={async () => {
+              if (!user || !amount) {
+                toast.error("Enter an amount first");
+                return;
+              }
+              setSaving(true);
+              try {
+                const currentMonth = format(new Date(), "MMMM yyyy");
+                await supabase.from("user_savings").insert({
+                  user_id: user.id,
+                  amount: parseFloat(amount),
+                  type: "cash",
+                  month: currentMonth,
+                });
+                toast.success("Parked to savings! 🐷");
+                setAmount("");
+                setTitle("");
+                setCategory("");
+              } catch (err: any) {
+                toast.error("Failed to park savings");
+              } finally {
+                setSaving(false);
+              }
+            }}
+            disabled={saving || !amount}
+          >
+            <PiggyBank className="h-4 w-4 mr-2" />
+            Park to Savings
+          </Button>
         )}
 
         {/* Submit */}
