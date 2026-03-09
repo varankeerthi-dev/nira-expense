@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { z } from "zod";
 import { Link } from "react-router-dom";
-import { Capacitor } from "@capacitor/core";
+import { isNativePlatform } from "@/hooks/use-platform";
 
 const passwordSchema = z
   .string()
