@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Wallet, Clock, CheckCircle2, Plus, X } from "lucide-react";
+import { Wallet, Clock, CheckCircle2, Plus, X, CircleDot } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
@@ -9,11 +9,20 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 
@@ -25,11 +34,25 @@ interface OweEntry {
   notes: string | null;
   lent_status: string;
   payment_method: string;
+  updated_at?: string;
 }
 
 const statusConfig = {
-  owing: { label: "Owing", icon: Clock, color: "text-amber-500" },
-  paid: { label: "Paid Back", icon: CheckCircle2, color: "text-emerald-500" },
+  owing: { label: "Not Yet", icon: Clock, color: "text-amber-500" },
+  partial: { label: "Partially Given", icon: CircleDot, color: "text-blue-500" },
+  paid: { label: "Settled", icon: CheckCircle2, color: "text-emerald-500" },
+};
+
+const sliderToStatus = (val: number): string => {
+  if (val <= 20) return "owing";
+  if (val <= 60) return "partial";
+  return "paid";
+};
+
+const statusToSlider = (status: string): number => {
+  if (status === "partial") return 50;
+  if (status === "paid") return 100;
+  return 0;
 };
 
 export function IOweTab() {
@@ -38,7 +61,14 @@ export function IOweTab() {
   const [entries, setEntries] = useState<OweEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
-  const [confirmEntry, setConfirmEntry] = useState<OweEntry | null>(null);
+
+  // Confirmation state
+  const [pendingChange, setPendingChange] = useState<{ entry: OweEntry; newStatus: string } | null>(null);
+
+  // Partial payment dialog state
+  const [partialEntry, setPartialEntry] = useState<OweEntry | null>(null);
+  const [partialAmount, setPartialAmount] = useState("");
+  const [partialDate, setPartialDate] = useState(new Date().toISOString().split("T")[0]);
 
   // Add form state
   const [personName, setPersonName] = useState("");
@@ -50,7 +80,7 @@ export function IOweTab() {
     if (!user) return;
     const { data, error } = await supabase
       .from("transactions")
-      .select("id, title, amount, date, notes, lent_status, payment_method")
+      .select("id, title, amount, date, notes, lent_status, payment_method, updated_at")
       .eq("user_id", user.id)
       .eq("type", "expense")
       .eq("category", "i-owe")
@@ -95,46 +125,121 @@ export function IOweTab() {
     setSaving(false);
   };
 
-  const handleSliderChange = (entry: OweEntry, val: number[]) => {
-    if (val[0] >= 50 && entry.lent_status === "owing") {
-      setConfirmEntry(entry);
+  const handleSliderCommit = (entry: OweEntry, sliderVal: number[]) => {
+    const newStatus = sliderToStatus(sliderVal[0]);
+    if (newStatus === entry.lent_status) return;
+
+    if (newStatus === "partial") {
+      // Open partial payment dialog
+      setPartialEntry(entry);
+      setPartialAmount("");
+      setPartialDate(new Date().toISOString().split("T")[0]);
+    } else {
+      setPendingChange({ entry, newStatus });
     }
   };
 
-  const confirmPayback = async () => {
-    if (!confirmEntry || !user) return;
+  const confirmStatusMessages: Record<string, { title: string; desc: string }> = {
+    paid: { title: "Mark as Settled?", desc: "This will add a repayment expense entry for the full amount." },
+    owing: { title: "Move back to Not Yet?", desc: "This will set it back to pending status." },
+  };
 
-    // Add as expense (money going out to pay back)
+  const handleConfirm = async () => {
+    if (!pendingChange || !user) return;
+    const { entry, newStatus } = pendingChange;
+    setPendingChange(null);
+
+    if (newStatus === "paid") {
+      // Add repayment expense
+      const { error: expenseError } = await supabase.from("transactions").insert({
+        user_id: user.id,
+        title: `Paid back: ${entry.title.replace("Owe ", "")}`,
+        amount: entry.amount,
+        type: "expense",
+        category: "repayment",
+        date: new Date().toISOString().split("T")[0],
+        notes: `Repaid debt: "${entry.title}"`,
+        payment_method: "upi",
+      });
+
+      if (expenseError) {
+        toast.error("Failed to record payment");
+        return;
+      }
+      toast.success(`${formatAmount(entry.amount)} marked as settled!`);
+    }
+
+    if (newStatus === "owing") {
+      toast("Moved back to Not Yet");
+    }
+
+    const { error } = await supabase
+      .from("transactions")
+      .update({ lent_status: newStatus })
+      .eq("id", entry.id);
+
+    if (!error) {
+      setEntries((prev) =>
+        prev.map((e) => (e.id === entry.id ? { ...e, lent_status: newStatus } : e))
+      );
+    }
+  };
+
+  const handlePartialConfirm = async () => {
+    if (!partialEntry || !user || !partialAmount) return;
+    const paidAmount = parseFloat(partialAmount);
+    if (isNaN(paidAmount) || paidAmount <= 0) {
+      toast.error("Enter a valid amount");
+      return;
+    }
+
+    // Add partial repayment as an expense
     const { error: expenseError } = await supabase.from("transactions").insert({
       user_id: user.id,
-      title: `Paid back: ${confirmEntry.title.replace("Owe ", "")}`,
-      amount: confirmEntry.amount,
+      title: `Partial payment: ${partialEntry.title.replace("Owe ", "")}`,
+      amount: paidAmount,
       type: "expense",
       category: "repayment",
-      date: new Date().toISOString().split("T")[0],
-      notes: `Repaid debt: "${confirmEntry.title}"`,
+      date: partialDate,
+      notes: `Partial repayment of "${partialEntry.title}" (${formatAmount(paidAmount)} of ${formatAmount(partialEntry.amount)})`,
       payment_method: "upi",
     });
 
     if (expenseError) {
-      toast.error("Failed to record payment");
-      setConfirmEntry(null);
+      toast.error("Failed to record partial payment");
+      setPartialEntry(null);
       return;
     }
 
-    // Update status to paid
+    // Update original entry: reduce remaining amount & mark as partial
+    const remaining = partialEntry.amount - paidAmount;
+    const updates: Record<string, unknown> = { lent_status: "partial" };
+    if (remaining <= 0) {
+      updates.lent_status = "paid";
+    } else {
+      updates.amount = remaining;
+    }
+
     const { error } = await supabase
       .from("transactions")
-      .update({ lent_status: "paid" })
-      .eq("id", confirmEntry.id);
+      .update(updates)
+      .eq("id", partialEntry.id);
 
     if (!error) {
       setEntries((prev) =>
-        prev.map((e) => (e.id === confirmEntry.id ? { ...e, lent_status: "paid" } : e))
+        prev.map((e) =>
+          e.id === partialEntry.id
+            ? { ...e, lent_status: updates.lent_status as string, amount: remaining > 0 ? remaining : e.amount }
+            : e
+        )
       );
-      toast.success(`${formatAmount(confirmEntry.amount)} marked as paid back!`);
+      if (remaining <= 0) {
+        toast.success("Fully settled! 🎉");
+      } else {
+        toast.success(`${formatAmount(paidAmount)} paid. ${formatAmount(remaining)} remaining.`);
+      }
     }
-    setConfirmEntry(null);
+    setPartialEntry(null);
   };
 
   if (loading) {
@@ -144,6 +249,19 @@ export function IOweTab() {
       </div>
     );
   }
+
+  // Active = owing or partial; Settled = paid (hidden after 3 days)
+  const activeEntries = entries.filter(
+    (e) => e.lent_status !== "paid"
+  );
+  const settledEntries = entries.filter((e) => {
+    if (e.lent_status !== "paid") return false;
+    if (e.updated_at) {
+      const daysSince = (new Date().getTime() - new Date(e.updated_at).getTime()) / (1000 * 3600 * 24);
+      if (daysSince > 3) return false;
+    }
+    return true;
+  });
 
   return (
     <div className="space-y-3">
@@ -203,8 +321,8 @@ export function IOweTab() {
         )}
       </AnimatePresence>
 
-      {/* Entries list */}
-      {entries.map((entry, i) => {
+      {/* Active entries */}
+      {activeEntries.map((entry, i) => {
         const status = statusConfig[entry.lent_status as keyof typeof statusConfig] || statusConfig.owing;
         const StatusIcon = status.icon;
 
@@ -232,26 +350,50 @@ export function IOweTab() {
               </div>
             </div>
 
-            {entry.lent_status === "owing" && (
-              <div className="space-y-1.5">
-                <Slider
-                  value={[0]}
-                  onValueCommit={(val) => handleSliderChange(entry, val)}
-                  max={100}
-                  step={50}
-                  className="w-full"
-                />
-                <div className="flex justify-between text-[9px] text-muted-foreground px-0.5">
-                  <span>⏳ Owing</span>
-                  <span>✅ Paid Back</span>
-                </div>
+            <div className="space-y-1.5">
+              <Slider
+                defaultValue={[statusToSlider(entry.lent_status)]}
+                onValueCommit={(val) => handleSliderCommit(entry, val)}
+                max={100}
+                step={1}
+                className="w-full"
+              />
+              <div className="flex justify-between text-[9px] text-muted-foreground px-0.5">
+                <span>⏳ Not Yet</span>
+                <span>🔵 Partially</span>
+                <span>✅ Settled</span>
               </div>
-            )}
+            </div>
           </motion.div>
         );
       })}
 
-      {entries.length === 0 && !showAdd && (
+      {/* Settled section */}
+      {settledEntries.length > 0 && (
+        <div className="pt-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Settled</p>
+          {settledEntries.map((entry) => {
+            const status = statusConfig[entry.lent_status as keyof typeof statusConfig] || statusConfig.paid;
+            const StatusIcon = status.icon;
+            return (
+              <div key={entry.id} className="glass-card rounded-xl p-3 flex items-center gap-3 opacity-60 mb-2">
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate">{entry.title}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {new Date(entry.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '-')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <p className="font-semibold text-sm">{formatAmount(entry.amount)}</p>
+                  <StatusIcon className={`h-3.5 w-3.5 ${status.color}`} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {activeEntries.length === 0 && settledEntries.length === 0 && !showAdd && (
         <div className="text-center py-12 text-muted-foreground">
           <Wallet className="h-10 w-10 mx-auto mb-3 opacity-40" />
           <p className="text-sm">Nothing owed yet</p>
@@ -259,25 +401,76 @@ export function IOweTab() {
         </div>
       )}
 
-      {/* Confirmation Dialog */}
-      <Dialog open={!!confirmEntry} onOpenChange={() => setConfirmEntry(null)}>
+      {/* Settled Confirmation Dialog */}
+      <AlertDialog open={!!pendingChange} onOpenChange={(open) => !open && setPendingChange(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingChange ? confirmStatusMessages[pendingChange.newStatus]?.title : "Confirm"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingChange ? confirmStatusMessages[pendingChange.newStatus]?.desc : ""}
+              {pendingChange && (
+                <span className="block mt-2 font-semibold text-foreground">
+                  {pendingChange.entry.title} — {formatAmount(pendingChange.entry.amount)}
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirm}>Confirm</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Partial Payment Dialog */}
+      <Dialog open={!!partialEntry} onOpenChange={() => setPartialEntry(null)}>
         <DialogContent className="max-w-xs rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Confirm Payback</DialogTitle>
-            <DialogDescription>
-              Mark {formatAmount(confirmEntry?.amount || 0)} as paid back to{" "}
-              <span className="font-semibold text-foreground">
-                {confirmEntry?.title.replace("Owe ", "")}
-              </span>
-              ? This will be added as an expense.
-            </DialogDescription>
+            <DialogTitle>Partial Payment</DialogTitle>
           </DialogHeader>
-          <DialogFooter className="flex gap-2">
-            <Button variant="outline" className="flex-1 rounded-xl" onClick={() => setConfirmEntry(null)}>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              How much did you pay back to{" "}
+              <span className="font-semibold text-foreground">
+                {partialEntry?.title.replace("Owe ", "")}
+              </span>
+              ?
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Total owed: <span className="font-bold text-foreground">{formatAmount(partialEntry?.amount || 0)}</span>
+            </p>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Amount Paid</label>
+              <Input
+                type="number"
+                placeholder="Enter amount"
+                value={partialAmount}
+                onChange={(e) => setPartialAmount(e.target.value)}
+                className="rounded-xl h-10 text-sm mt-1"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Date of Payment</label>
+              <Input
+                type="date"
+                value={partialDate}
+                onChange={(e) => setPartialDate(e.target.value)}
+                className="rounded-xl h-10 text-sm mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex gap-2 mt-2">
+            <Button variant="outline" className="flex-1 rounded-xl" onClick={() => setPartialEntry(null)}>
               Cancel
             </Button>
-            <Button className="flex-1 rounded-xl" onClick={confirmPayback}>
-              Yes, Paid Back
+            <Button
+              className="flex-1 rounded-xl"
+              disabled={!partialAmount || parseFloat(partialAmount) <= 0}
+              onClick={handlePartialConfirm}
+            >
+              Confirm Payment
             </Button>
           </DialogFooter>
         </DialogContent>
