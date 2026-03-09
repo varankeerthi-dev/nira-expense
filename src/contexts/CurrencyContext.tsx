@@ -79,12 +79,18 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   const currencyInfo = CURRENCIES.find((c) => c.code === currency) || CURRENCIES[0];
 
   const formatAmount = (amount: number) => {
-    const formatted = new Intl.NumberFormat(currencyInfo.locale, {
+    let formatted = new Intl.NumberFormat(currencyInfo.locale, {
       style: "currency",
       currency: currencyInfo.code,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
+    
+    // Force the correct Indian Rupee symbol instead of older variants
+    if (currencyInfo.code === "INR") {
+      formatted = formatted.replace(/₨|Rs\.?|INR/gi, "₹");
+    }
+    
     return formatted;
   };
 

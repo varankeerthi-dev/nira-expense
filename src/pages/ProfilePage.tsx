@@ -72,7 +72,10 @@ export default function ProfilePage() {
 
   const formatSalary = (val: string) => {
     if (!val) return "Not set";
-    return new Intl.NumberFormat("en-IN").format(Number(val));
+    return new Intl.NumberFormat("en-IN", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(Number(val));
   };
 
   return (
