@@ -1,10 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap');
 
-/* Override DM Sans for currency symbols — Roboto renders ₹ better */
+/* Override DM Sans for currency symbols — Open Sans renders ₹ better */
 @font-face {
   font-family: 'DM Sans';
-  src: url('/fonts/roboto-regular.ttf') format('truetype');
+  src: url('/fonts/opensans-regular.ttf') format('truetype');
   unicode-range: U+20A0-20CF; /* Currency symbols block (₹ ₨ € £ ₩ etc.) */
   font-weight: 100 900;
   font-style: normal;
@@ -116,6 +116,6 @@
     color: hsl(var(--expense-outcome));
   }
   .font-currency {
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Open Sans', sans-serif;
   }
 }
