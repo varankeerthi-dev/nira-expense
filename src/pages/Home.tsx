@@ -126,7 +126,7 @@ export default function Home() {
         </div>
       </motion.div>
 
-      {/* Projects */}
+      {/* Expense Accounts */}
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold" style={{ color: "#032c2c" }}>Expense Accounts</h2>
