@@ -1,9 +1,9 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X, PiggyBank, HandCoins, Wallet } from "lucide-react";
 
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { Link, useSearchParams } from "react-router-dom";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { format, addMonths, subMonths } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -11,11 +11,13 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
+import { supabase } from "@/integrations/supabase/client";
 
 const categoryIcons: Record<string, string> = {
   food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
-  supplies: "📦", software: "🛠️", other: "📋",
+  supplies: "📦", software: "🛠️", other: "📋", savings: "🐷",
   salary: "💰", freelance: "💼", investment: "📈", business: "🚀", gift: "🎁", refund: "🔄",
+  "appa-pappa": "👨‍👦", "ma-amma": "👩‍👦", sister: "👧",
 };
 
 export default function TransactionHistory() {
@@ -31,9 +33,47 @@ export default function TransactionHistory() {
   const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
   const { projects: dbProjects } = useRealtimeProjects();
 
+  // Summary data
+  const [savingsTotal, setSavingsTotal] = useState(0);
+  const [youOweTotal, setYouOweTotal] = useState(0);
+  const [iOweTotal, setIOweTotal] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    // Fetch savings for this month
+    supabase
+      .from("user_savings")
+      .select("amount")
+      .eq("month", monthLabel)
+      .then(({ data }) => {
+        if (data) setSavingsTotal(data.reduce((s, r) => s + Number(r.amount), 0));
+      });
+    // Fetch lent (you owe = others owe you, i owe = you owe others)
+    const y = currentMonth.getFullYear();
+    const m = currentMonth.getMonth();
+    const startDate = new Date(y, m, 1).toISOString().slice(0, 10);
+    const endDate = new Date(y, m + 1, 0).toISOString().slice(0, 10);
+    supabase
+      .from("transactions")
+      .select("amount, category, lent_status")
+      .gte("date", startDate)
+      .lte("date", endDate)
+      .like("category", "lent-%")
+      .eq("lent_status", "waiting")
+      .then(({ data }) => {
+        if (data) setYouOweTotal(data.reduce((s, r) => s + Number(r.amount), 0));
+      });
+    supabase
+      .from("user_emis")
+      .select("amount")
+      .eq("is_settled", false)
+      .then(({ data }) => {
+        if (data) setIOweTotal(data.reduce((s, r) => s + Number(r.amount), 0));
+      });
+  }, [user, currentMonth, monthLabel]);
+
   const filteredProject = dbProjects.find((p) => p.id === projectFilter);
 
-  // Apply project filter
   const filteredDbExpenses = useMemo(() => 
     projectFilter ? dbExpenses.filter((t) => t.project_id === projectFilter) : dbExpenses, 
     [dbExpenses, projectFilter]
@@ -43,7 +83,9 @@ export default function TransactionHistory() {
     [dbIncomes, projectFilter]
   );
 
-  // Group real DB transactions by date
+  const totalExpenses = useMemo(() => filteredDbExpenses.reduce((s, t) => s + t.amount, 0), [filteredDbExpenses]);
+  const totalIncome = useMemo(() => filteredDbIncomes.reduce((s, t) => s + t.amount, 0), [filteredDbIncomes]);
+
   const groupDbTxns = useMemo(() => {
     const items = tab === "expense" ? filteredDbExpenses : filteredDbIncomes;
     const grouped: Record<string, typeof items> = {};
@@ -55,6 +97,14 @@ export default function TransactionHistory() {
   }, [filteredDbExpenses, filteredDbIncomes, tab]);
 
   const grouped = groupDbTxns;
+
+  const summaryCards = [
+    { label: "Expense", value: totalExpenses, color: "text-red-500", bg: "bg-red-500/10", icon: TrendingDown },
+    { label: "Income", value: totalIncome, color: "text-green-600", bg: "bg-green-500/10", icon: TrendingUp },
+    { label: "Savings", value: savingsTotal, color: "text-primary", bg: "bg-primary/10", icon: PiggyBank },
+    { label: "You Owe", value: youOweTotal, color: "text-amber-600", bg: "bg-amber-500/10", icon: HandCoins },
+    { label: "I Owe", value: iOweTotal, color: "text-orange-600", bg: "bg-orange-500/10", icon: Wallet },
+  ];
 
   return (
     <div className="px-4 pt-10 pb-24 space-y-4">
@@ -88,28 +138,6 @@ export default function TransactionHistory() {
         </div>
       )}
 
-      {/* Tab Switcher */}
-      <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
-        <button
-          onClick={() => setTab("expense")}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-            tab === "expense" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-          }`}
-        >
-          <TrendingDown className="h-4 w-4" />
-          Expenses
-        </button>
-        <button
-          onClick={() => setTab("income")}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-            tab === "income" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-          }`}
-        >
-          <TrendingUp className="h-4 w-4" />
-          Income
-        </button>
-      </div>
-
       {/* Month Filter */}
       <div className="flex items-center justify-between glass-card rounded-xl px-3 py-2.5">
         <button
@@ -142,6 +170,47 @@ export default function TransactionHistory() {
           className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center"
         >
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </button>
+      </div>
+
+      {/* 5 Summary Cards */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
+        {summaryCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.label}
+              className={`flex-shrink-0 flex flex-col items-center gap-1 px-2.5 py-2 rounded-xl border border-border ${card.bg} min-w-[72px]`}
+            >
+              <Icon className={`h-3.5 w-3.5 ${card.color}`} />
+              <span className="text-[9px] font-semibold text-muted-foreground leading-none">{card.label}</span>
+              <span className={`text-[11px] font-bold leading-none ${card.color} tabular-nums tracking-normal`}>
+                {formatINR(card.value)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Tab Switcher */}
+      <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
+        <button
+          onClick={() => setTab("expense")}
+          className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
+            tab === "expense" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+          }`}
+        >
+          <TrendingDown className="h-4 w-4" />
+          Expenses
+        </button>
+        <button
+          onClick={() => setTab("income")}
+          className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
+            tab === "income" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+          }`}
+        >
+          <TrendingUp className="h-4 w-4" />
+          Income
         </button>
       </div>
 
