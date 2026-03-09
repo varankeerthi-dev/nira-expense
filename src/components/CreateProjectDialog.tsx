@@ -60,7 +60,7 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
         </DialogHeader>
         <div className="space-y-4 mt-2">
           <div>
-            <label className="text-xs font-medium text-muted-foreground">Project Name</label>
+            <label className="text-xs font-medium text-muted-foreground">Account Name</label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
