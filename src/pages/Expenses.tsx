@@ -144,6 +144,7 @@ export default function Expenses() {
     setSaving(true);
     try {
       const isLentCategory = category?.startsWith("lent-");
+      const isGivenToPartner = category?.startsWith("given-");
       const isSavingsCategory = category === "savings";
       
       const { error } = await supabase.from("transactions").insert({
@@ -156,7 +157,7 @@ export default function Expenses() {
         payment_method: paymentMethod,
         project_id: selectedProject || null,
         date: date || new Date().toISOString().split("T")[0],
-        lent_status: isLentCategory ? "waiting" : null,
+        lent_status: (isLentCategory || isGivenToPartner) ? "waiting" : null,
       });
 
       if (error) throw error;
