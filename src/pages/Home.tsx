@@ -147,7 +147,7 @@ export default function Home() {
               >
                 <span className="text-2xl">{project.emoji}</span>
                 <p className="font-semibold text-sm mt-2 truncate">{project.name}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{project.member_count} members</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{project.member_count <= 1 ? "Your account" : `${project.member_count} members`}</p>
                 <p className="text-sm font-bold mt-2" style={{ color: project.color ? `hsl(${project.color})` : undefined }}>
                   {formatINR(project.total_spent || 0)}
                 </p>
