@@ -230,7 +230,10 @@ export type Database = {
       }
       transactions: {
         Row: {
+          added_by_user_id: string | null
           amount: number
+          approved_at: string | null
+          approved_by: string | null
           bill_url: string | null
           category: string | null
           created_at: string
@@ -240,13 +243,17 @@ export type Database = {
           notes: string | null
           payment_method: string
           project_id: string | null
+          status: string
           title: string
           type: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          added_by_user_id?: string | null
           amount: number
+          approved_at?: string | null
+          approved_by?: string | null
           bill_url?: string | null
           category?: string | null
           created_at?: string
@@ -256,13 +263,17 @@ export type Database = {
           notes?: string | null
           payment_method?: string
           project_id?: string | null
+          status?: string
           title: string
           type: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          added_by_user_id?: string | null
           amount?: number
+          approved_at?: string | null
+          approved_by?: string | null
           bill_url?: string | null
           category?: string | null
           created_at?: string
@@ -272,6 +283,7 @@ export type Database = {
           notes?: string | null
           payment_method?: string
           project_id?: string | null
+          status?: string
           title?: string
           type?: string
           updated_at?: string
@@ -287,8 +299,45 @@ export type Database = {
           },
         ]
       }
+      user_emis: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          due_date: string
+          id: string
+          is_settled: boolean
+          settled_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description: string
+          due_date: string
+          id?: string
+          is_settled?: boolean
+          settled_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          due_date?: string
+          id?: string
+          is_settled?: boolean
+          settled_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_projects: {
         Row: {
+          allow_member_expenses: boolean
           color: string | null
           created_at: string
           emoji: string
@@ -298,6 +347,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          allow_member_expenses?: boolean
           color?: string | null
           created_at?: string
           emoji?: string
@@ -307,6 +357,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          allow_member_expenses?: boolean
           color?: string | null
           created_at?: string
           emoji?: string

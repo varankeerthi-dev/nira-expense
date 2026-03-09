@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { ArrowLeft, User, Briefcase, Wallet, Coins, Loader2, Pencil } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, User, Briefcase, Wallet, Coins, Loader2, Pencil, Plus, X, CalendarClock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency, CURRENCIES, type CurrencyCode } from "@/contexts/CurrencyContext";
@@ -16,20 +16,33 @@ const OCCUPATIONS = [
   { label: "Happy Unemployed", emoji: "😎" },
 ];
 
+interface Emi {
+  id: string;
+  amount: number;
+  due_date: string;
+  description: string;
+}
+
 export default function ProfilePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { currency, setCurrency, currencyInfo } = useCurrency();
+  const { currency, setCurrency, currencyInfo, formatAmount } = useCurrency();
 
   const [nickname, setNickname] = useState("");
   const [occupation, setOccupation] = useState("");
   const [monthlySalary, setMonthlySalary] = useState("");
+  const [emis, setEmis] = useState<Emi[]>([]);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  
+  // New EMI state
+  const [showAddEmi, setShowAddEmi] = useState(false);
+  const [newEmi, setNewEmi] = useState({ amount: "", due_date: "", description: "" });
 
-  useEffect(() => {
+  const fetchProfileAndEmis = async () => {
     if (!user) return;
-    // Load from profile + localStorage
+    
+    // Load profile
     supabase
       .from("profiles")
       .select("nickname, display_name, preferred_currency")
@@ -40,8 +53,23 @@ export default function ProfilePage() {
           setNickname(data.nickname || data.display_name || "");
         }
       });
+      
+    // Load EMIs
+    supabase
+      .from("user_emis")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("due_date", { ascending: true })
+      .then(({ data }) => {
+        if (data) setEmis(data);
+      });
+      
     setOccupation(localStorage.getItem(`nira_occupation_${user.id}`) || "");
     setMonthlySalary(localStorage.getItem(`nira_salary_${user.id}`) || "");
+  };
+
+  useEffect(() => {
+    fetchProfileAndEmis();
   }, [user]);
 
   const handleSave = async () => {
@@ -64,6 +92,40 @@ export default function ProfilePage() {
       toast.error("Failed to save");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAddEmi = async () => {
+    if (!user || !newEmi.amount || !newEmi.due_date || !newEmi.description) return;
+    
+    const { data, error } = await supabase
+      .from("user_emis")
+      .insert({
+        user_id: user.id,
+        amount: parseFloat(newEmi.amount),
+        due_date: newEmi.due_date,
+        description: newEmi.description.trim(),
+      })
+      .select()
+      .single();
+      
+    if (error) {
+      toast.error("Failed to add EMI");
+    } else if (data) {
+      setEmis([...emis, data]);
+      setNewEmi({ amount: "", due_date: "", description: "" });
+      setShowAddEmi(false);
+      toast.success("EMI added");
+    }
+  };
+
+  const handleDeleteEmi = async (id: string) => {
+    const { error } = await supabase.from("user_emis").delete().eq("id", id);
+    if (error) {
+      toast.error("Failed to delete EMI");
+    } else {
+      setEmis(emis.filter(e => e.id !== id));
+      toast.success("EMI removed");
     }
   };
 
@@ -176,6 +238,103 @@ export default function ProfilePage() {
           </div>
         </motion.div>
       )}
+
+      {/* EMIs Section */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="pt-2">
+        <div className="flex items-center justify-between mb-3 px-1">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <CalendarClock className="h-4 w-4 text-primary" />
+            Fixed EMIs
+          </h3>
+          {!showAddEmi && (
+            <button onClick={() => setShowAddEmi(true)} className="text-xs text-primary font-medium flex items-center gap-1">
+              <Plus className="h-3 w-3" /> Add
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-2.5">
+          <AnimatePresence mode="popLayout">
+            {showAddEmi && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="glass-card rounded-xl p-3 space-y-2.5"
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs font-semibold text-muted-foreground">New EMI</p>
+                  <button onClick={() => setShowAddEmi(false)} className="h-5 w-5 rounded-full bg-muted flex items-center justify-center">
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  placeholder="What for? (e.g. Car loan)"
+                  value={newEmi.description}
+                  onChange={(e) => setNewEmi({ ...newEmi, description: e.target.value })}
+                  className="w-full py-2 px-3 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    placeholder="Amount"
+                    value={newEmi.amount}
+                    onChange={(e) => setNewEmi({ ...newEmi, amount: e.target.value })}
+                    className="flex-[2] py-2 px-3 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                  <input
+                    type="date"
+                    value={newEmi.due_date}
+                    onChange={(e) => setNewEmi({ ...newEmi, due_date: e.target.value })}
+                    className="flex-[3] py-2 px-3 rounded-lg border border-border bg-background text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </div>
+                <button
+                  onClick={handleAddEmi}
+                  disabled={!newEmi.amount || !newEmi.due_date || !newEmi.description}
+                  className="w-full py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50"
+                >
+                  Save EMI
+                </button>
+              </motion.div>
+            )}
+
+            {emis.map((emi) => (
+              <motion.div
+                key={emi.id}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="glass-card rounded-xl p-3 flex items-center gap-3"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{emi.description}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Due: {new Date(emi.due_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-bold">{formatAmount(emi.amount)}</p>
+                  <button 
+                    onClick={() => handleDeleteEmi(emi.id)}
+                    className="text-[10px] text-destructive hover:underline mt-0.5"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+          
+          {emis.length === 0 && !showAddEmi && (
+            <p className="text-center text-xs text-muted-foreground py-4 glass-card rounded-xl">
+              No fixed EMIs added yet
+            </p>
+          )}
+        </div>
+      </motion.div>
     </div>
   );
 }

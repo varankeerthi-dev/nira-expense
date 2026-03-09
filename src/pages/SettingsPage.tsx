@@ -73,7 +73,7 @@ export default function SettingsPage() {
       ],
     },
     {
-      title: "Groups & Projects",
+      title: "Groups & Expense Accounts",
       items: [
         ...projects.map((p) => ({
           icon: Users,

@@ -81,7 +81,7 @@ export function useRealtimeTransactions(month?: Date) {
         ...t,
         project_name: proj?.name || null,
         project_emoji: proj?.emoji || null,
-        added_by: profile?.display_name || profile?.email?.split("@")[0] || null,
+        added_by: t.user_id === user.id ? "You" : (profile?.display_name || profile?.email?.split("@")[0] || null),
       };
     });
 

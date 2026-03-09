@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Wallet, Clock, CheckCircle2, Plus, X, CircleDot } from "lucide-react";
+import { Wallet, Clock, CheckCircle2, Plus, X, CircleDot, CalendarClock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
@@ -37,6 +37,14 @@ interface OweEntry {
   updated_at?: string;
 }
 
+interface EmiEntry {
+  id: string;
+  amount: number;
+  due_date: string;
+  description: string;
+  is_settled: boolean;
+}
+
 const statusConfig = {
   owing: { label: "Not Yet", icon: Clock, color: "text-amber-500" },
   partial: { label: "Partially Given", icon: CircleDot, color: "text-blue-500" },
@@ -59,11 +67,13 @@ export function IOweTab() {
   const { user } = useAuth();
   const { formatAmount } = useCurrency();
   const [entries, setEntries] = useState<OweEntry[]>([]);
+  const [emis, setEmis] = useState<EmiEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
 
   // Confirmation state
   const [pendingChange, setPendingChange] = useState<{ entry: OweEntry; newStatus: string } | null>(null);
+  const [pendingEmiSettle, setPendingEmiSettle] = useState<EmiEntry | null>(null);
 
   // Partial payment dialog state
   const [partialEntry, setPartialEntry] = useState<OweEntry | null>(null);
@@ -76,9 +86,11 @@ export function IOweTab() {
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const fetchEntries = async () => {
+  const fetchData = async () => {
     if (!user) return;
-    const { data, error } = await supabase
+    
+    // Fetch Owe entries
+    const { data: oweData } = await supabase
       .from("transactions")
       .select("id, title, amount, date, notes, lent_status, payment_method, updated_at")
       .eq("user_id", user.id)
@@ -86,14 +98,23 @@ export function IOweTab() {
       .eq("category", "i-owe")
       .order("date", { ascending: false });
 
-    if (!error && data) {
-      setEntries(data as OweEntry[]);
-    }
+    if (oweData) setEntries(oweData as OweEntry[]);
+
+    // Fetch EMIs
+    const { data: emiData } = await supabase
+      .from("user_emis")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("is_settled", false)
+      .order("due_date", { ascending: true });
+      
+    if (emiData) setEmis(emiData);
+    
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchEntries();
+    fetchData();
   }, [user]);
 
   const handleAdd = async () => {
@@ -120,9 +141,45 @@ export function IOweTab() {
       setAmount("");
       setReason("");
       setShowAdd(false);
-      fetchEntries();
+      fetchData();
     }
     setSaving(false);
+  };
+
+  const handleSettleEmi = async () => {
+    if (!pendingEmiSettle || !user) return;
+    const emi = pendingEmiSettle;
+    setPendingEmiSettle(null);
+
+    // Add repayment expense
+    const { error: expenseError } = await supabase.from("transactions").insert({
+      user_id: user.id,
+      title: `EMI Paid: ${emi.description}`,
+      amount: emi.amount,
+      type: "expense",
+      category: "emi",
+      date: new Date().toISOString().split("T")[0],
+      notes: `Settled fixed EMI: ${emi.description}`,
+      payment_method: "upi",
+    });
+
+    if (expenseError) {
+      toast.error("Failed to record EMI payment");
+      return;
+    }
+
+    // Mark EMI as settled for this cycle
+    const { error: emiError } = await supabase
+      .from("user_emis")
+      .update({ is_settled: true, settled_at: new Date().toISOString() })
+      .eq("id", emi.id);
+
+    if (emiError) {
+      toast.error("Failed to update EMI status");
+    } else {
+      toast.success(`EMI for ${emi.description} marked as settled!`);
+      setEmis(emis.filter(e => e.id !== emi.id));
+    }
   };
 
   const handleSliderCommit = (entry: OweEntry, sliderVal: number[]) => {
@@ -264,7 +321,41 @@ export function IOweTab() {
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      {/* EMIs Section */}
+      {emis.length > 0 && (
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1 flex items-center gap-1.5">
+            <CalendarClock className="h-3.5 w-3.5" /> Pending EMIs
+          </h3>
+          {emis.map((emi) => (
+            <motion.div
+              key={emi.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="glass-card rounded-xl p-3.5 flex items-center justify-between border-l-4 border-l-primary"
+            >
+              <div className="flex-1 min-w-0 pr-3">
+                <p className="font-medium text-sm truncate">{emi.description}</p>
+                <p className="text-[10px] text-muted-foreground">
+                  Due: <span className="font-medium text-foreground/80">{new Date(emi.due_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <p className="font-bold text-sm">{formatAmount(emi.amount)}</p>
+                <Button 
+                  size="sm" 
+                  className="h-7 px-3 text-[10px] rounded-lg bg-primary/10 text-primary hover:bg-primary/20"
+                  onClick={() => setPendingEmiSettle(emi)}
+                >
+                  Settle
+                </Button>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
+
       {/* Add button */}
       <AnimatePresence mode="wait">
         {!showAdd ? (
@@ -305,7 +396,7 @@ export function IOweTab() {
               className="rounded-xl h-9 text-sm"
             />
             <Input
-              placeholder="Reason (loan, dinner, EMI...)"
+              placeholder="Reason (loan, dinner...)"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="rounded-xl h-9 text-sm"
@@ -322,56 +413,63 @@ export function IOweTab() {
       </AnimatePresence>
 
       {/* Active entries */}
-      {activeEntries.map((entry, i) => {
-        const status = statusConfig[entry.lent_status as keyof typeof statusConfig] || statusConfig.owing;
-        const StatusIcon = status.icon;
+      {activeEntries.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">
+            Manual Debts
+          </h3>
+          {activeEntries.map((entry, i) => {
+            const status = statusConfig[entry.lent_status as keyof typeof statusConfig] || statusConfig.owing;
+            const StatusIcon = status.icon;
 
-        return (
-          <motion.div
-            key={entry.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.04 }}
-            className="glass-card rounded-xl p-4 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm truncate">{entry.title}</p>
-                <p className="text-[10px] text-muted-foreground">
-                  {new Date(entry.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '-')}{entry.notes ? ` · ${entry.notes}` : ""}
-                </p>
-              </div>
-              <div className="text-right shrink-0 ml-3">
-                <p className="font-bold text-base">{formatAmount(entry.amount)}</p>
-                <div className={`flex items-center gap-1 justify-end ${status.color}`}>
-                  <StatusIcon className="h-3 w-3" />
-                  <span className="text-[10px] font-medium">{status.label}</span>
+            return (
+              <motion.div
+                key={entry.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
+                className="glass-card rounded-xl p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm truncate">{entry.title}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {new Date(entry.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '-')}{entry.notes ? ` · ${entry.notes}` : ""}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0 ml-3">
+                    <p className="font-bold text-base">{formatAmount(entry.amount)}</p>
+                    <div className={`flex items-center gap-1 justify-end ${status.color}`}>
+                      <StatusIcon className="h-3 w-3" />
+                      <span className="text-[10px] font-medium">{status.label}</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <Slider
-                defaultValue={[statusToSlider(entry.lent_status)]}
-                onValueCommit={(val) => handleSliderCommit(entry, val)}
-                max={100}
-                step={1}
-                className="w-full"
-              />
-              <div className="flex justify-between text-[9px] text-muted-foreground px-0.5">
-                <span>⏳ Not Yet</span>
-                <span>🔵 Partially</span>
-                <span>✅ Settled</span>
-              </div>
-            </div>
-          </motion.div>
-        );
-      })}
+                <div className="space-y-1.5">
+                  <Slider
+                    defaultValue={[statusToSlider(entry.lent_status)]}
+                    onValueCommit={(val) => handleSliderCommit(entry, val)}
+                    max={100}
+                    step={1}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between text-[9px] text-muted-foreground px-0.5">
+                    <span>⏳ Not Yet</span>
+                    <span>🔵 Partially</span>
+                    <span>✅ Settled</span>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Settled section */}
       {settledEntries.length > 0 && (
-        <div className="pt-3">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Settled</p>
+        <div className="pt-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 ml-1">Settled</p>
           {settledEntries.map((entry) => {
             const status = statusConfig[entry.lent_status as keyof typeof statusConfig] || statusConfig.paid;
             const StatusIcon = status.icon;
@@ -393,13 +491,32 @@ export function IOweTab() {
         </div>
       )}
 
-      {activeEntries.length === 0 && settledEntries.length === 0 && !showAdd && (
+      {activeEntries.length === 0 && settledEntries.length === 0 && emis.length === 0 && !showAdd && (
         <div className="text-center py-12 text-muted-foreground">
           <Wallet className="h-10 w-10 mx-auto mb-3 opacity-40" />
           <p className="text-sm">Nothing owed yet</p>
-          <p className="text-xs mt-1">Track money you owe to others</p>
+          <p className="text-xs mt-1">Track money you owe to others or EMIs</p>
         </div>
       )}
+
+      {/* EMI Settled Confirmation Dialog */}
+      <AlertDialog open={!!pendingEmiSettle} onOpenChange={(open) => !open && setPendingEmiSettle(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Settle EMI?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will add a repayment expense entry for <strong>{pendingEmiSettle?.description}</strong> and mark it as settled.
+              <span className="block mt-2 font-semibold text-foreground">
+                {pendingEmiSettle && formatAmount(pendingEmiSettle.amount)}
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleSettleEmi}>Confirm Payment</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Settled Confirmation Dialog */}
       <AlertDialog open={!!pendingChange} onOpenChange={(open) => !open && setPendingChange(null)}>
