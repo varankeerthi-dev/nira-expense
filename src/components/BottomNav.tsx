@@ -27,7 +27,8 @@ export function BottomNav() {
           {isActive && (
             <motion.div
               layoutId="nav-indicator"
-              className="absolute -top-px left-2 right-2 h-0.5 rounded-full bg-primary"
+              className="absolute -top-px left-2 right-2 h-0.5 rounded-full"
+              style={{ backgroundColor: "#032c2c" }}
               transition={{ type: "spring", stiffness: 400, damping: 30 }}
             />
           )}
