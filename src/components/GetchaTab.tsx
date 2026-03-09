@@ -233,7 +233,7 @@ export function GetchaTab() {
               <div key={txn.id} className="glass-card rounded-xl p-3 flex items-center gap-3 opacity-60 mb-2">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{txn.title}</p>
-                  <p className="text-[10px] text-muted-foreground">{txn.date}</p>
+                  <p className="text-[10px] text-muted-foreground">{new Date(txn.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '-')}</p>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <p className="font-semibold text-sm">{formatAmount(txn.amount)}</p>
