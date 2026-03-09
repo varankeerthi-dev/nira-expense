@@ -1,18 +1,18 @@
 import { motion } from "framer-motion";
 import {
   User, Shield, Download, FileText, Bell, HelpCircle,
-  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins, Users, Trash2
+  ChevronRight, LogOut, Share2, Lock, ShieldCheck, CloudUpload, RotateCcw, Loader2, Coins, Users, Trash2, Upload, HardDrive
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useIsNative } from "@/hooks/use-platform";
 import { useNavigate } from "react-router-dom";
-import { useCreateBackup, useLatestBackup, useBackups, useRestoreBackup } from "@/hooks/use-backup";
+import { useCreateBackup, useLatestBackup, useBackups, useRestoreBackup, useLocalBackup } from "@/hooks/use-backup";
 import { useCurrency, CURRENCIES, type CurrencyCode } from "@/contexts/CurrencyContext";
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { format } from "date-fns";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   AlertDialog,
@@ -34,10 +34,14 @@ export default function SettingsPage() {
   const { data: latestBackup } = useLatestBackup();
   const { data: allBackups } = useBackups();
   const restoreBackup = useRestoreBackup();
+  const { downloadBackup, importBackup } = useLocalBackup();
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { currency, setCurrency, currencyInfo } = useCurrency();
   const { projects } = useRealtimeProjects();
 
@@ -65,9 +69,27 @@ export default function SettingsPage() {
         },
         {
           icon: RotateCcw,
-          label: "Restore from Backup",
+          label: "Restore from Cloud Backup",
           desc: allBackups?.length ? `${allBackups.length} backup(s) available` : "No backups yet",
           action: () => allBackups?.length && setShowRestoreDialog(true),
+        },
+        {
+          icon: HardDrive,
+          label: "Download Local Backup",
+          desc: "Save data as a file to your device",
+          action: async () => {
+            setDownloading(true);
+            try { await downloadBackup(); } catch (e: any) { toast.error(e.message); }
+            finally { setDownloading(false); }
+          },
+          loading: downloading,
+        },
+        {
+          icon: Upload,
+          label: "Import from Local Backup",
+          desc: "Restore from a downloaded backup file",
+          action: () => fileInputRef.current?.click(),
+          loading: importing,
         },
         { icon: FileText, label: "Export as PDF", desc: "Download expense reports", action: () => navigate("/export") },
       ],
@@ -104,6 +126,20 @@ export default function SettingsPage() {
 
   return (
     <div className="px-4 pt-12 space-y-6 pb-4">
+      {/* Hidden file input for local backup import */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        className="hidden"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          setImporting(true);
+          try { await importBackup(file); } catch (err: any) { toast.error(err.message); }
+          finally { setImporting(false); e.target.value = ""; }
+        }}
+      />
       <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
 
       {/* User Card */}
