@@ -39,6 +39,7 @@ function generatePdf(
   selectedFields: FieldKey[],
   formatAmount: (n: number) => string,
   currencyCode: string,
+  locale: string = "en-IN"
 ) {
   const doc = new jsPDF();
   const monthLabel = format(month, "MMMM yyyy");
@@ -59,9 +60,17 @@ function generatePdf(
 
   const getHeaders = () => selectedFields.map((f) => AVAILABLE_FIELDS.find((af) => af.key === f)?.label || f);
 
+  const formatPdfAmount = (n: number) => {
+    const formatted = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(n);
+    return formatted.replace(/\u202F|\u00A0/g, ' ');
+  };
+
   const getRow = (item: any) =>
     selectedFields.map((f) => {
-      if (f === "amount") return String(item.amount || 0);
+      if (f === "amount") return formatPdfAmount(item.amount || 0);
       if (f === "date") return item.date ? format(new Date(item.date), "dd-MM-yy") : "";
       if (f === "payment_method") return (item.payment_method || "cash").toUpperCase();
       if (f === "project_name") return item.project_name || "Personal";
@@ -162,11 +171,11 @@ function generatePdf(
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(239, 68, 68);
-  doc.text(formatAmount(totalExp), 22, boxY + 20);
+  doc.text(formatPdfAmount(totalExp), 22, boxY + 20);
   doc.setTextColor(37, 99, 235);
-  doc.text(formatAmount(totalInc), pageWidth / 2 - 10, boxY + 20);
+  doc.text(formatPdfAmount(totalInc), pageWidth / 2 - 10, boxY + 20);
   doc.setTextColor(net >= 0 ? 22 : 239, net >= 0 ? 163 : 68, net >= 0 ? 74 : 68);
-  doc.text(formatAmount(net), pageWidth - 50, boxY + 20);
+  doc.text(formatPdfAmount(net), pageWidth - 50, boxY + 20);
 
   // Footer
   const footerY = doc.internal.pageSize.getHeight() - 10;
@@ -234,7 +243,7 @@ export default function ExportPage() {
       toast.error("Select at least one field");
       return;
     }
-    const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency);
+    const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency, currencyInfo.locale);
     doc.save(`report-${format(currentMonth, "yyyy-MM")}.pdf`);
     toast.success("PDF downloaded!");
   };
@@ -268,7 +277,7 @@ export default function ExportPage() {
 
   const handleShareNative = async () => {
     if (navigator.share) {
-      const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency);
+      const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency, currencyInfo.locale);
       const blob = doc.output("blob");
       const file = new File([blob], `report-${format(currentMonth, "yyyy-MM")}.pdf`, { type: "application/pdf" });
       try {
@@ -385,15 +394,15 @@ export default function ExportPage() {
         <div className="grid grid-cols-3 gap-3 text-center">
           <div>
             <p className="text-xs text-muted-foreground">Expenses</p>
-            <p className="text-sm font-bold text-destructive">{formatAmount(totalExp)}</p>
+            <p className="text-sm font-bold text-destructive tabular-nums tracking-normal">{formatAmount(totalExp)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Income</p>
-            <p className="text-sm font-bold text-primary">{formatAmount(totalInc)}</p>
+            <p className="text-sm font-bold text-primary tabular-nums tracking-normal">{formatAmount(totalInc)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Net</p>
-            <p className="text-sm font-bold">{formatAmount(totalInc - totalExp)}</p>
+            <p className="text-sm font-bold tabular-nums tracking-normal">{formatAmount(totalInc - totalExp)}</p>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
