@@ -23,7 +23,7 @@ const tabs = [
 
 export default function Notes() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"notes" | "getcha" | "iowe">("getcha");
+  const [activeTab, setActiveTab] = useState<"notes" | "getcha" | "iowe" | "savings">("getcha");
   const [expenseNotes, setExpenseNotes] = useState<any[]>([]);
 
   useEffect(() => {
