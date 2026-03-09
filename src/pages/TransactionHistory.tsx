@@ -75,6 +75,11 @@ export default function TransactionHistory() {
 
   const filteredProject = dbProjects.find((p) => p.id === projectFilter);
 
+  // Sync selectedAccountId with URL param
+  useEffect(() => {
+    if (projectFilter) setSelectedAccountId(projectFilter);
+  }, [projectFilter]);
+
   const filteredDbExpenses = useMemo(() => 
     projectFilter ? dbExpenses.filter((t) => t.project_id === projectFilter) : dbExpenses, 
     [dbExpenses, projectFilter]
