@@ -243,7 +243,7 @@ export default function ExportPage() {
       toast.error("Select at least one field");
       return;
     }
-    const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency);
+    const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency, currencyInfo.locale);
     doc.save(`report-${format(currentMonth, "yyyy-MM")}.pdf`);
     toast.success("PDF downloaded!");
   };
