@@ -33,13 +33,15 @@ export function BottomNav() {
           )}
           <item.icon
             className={`h-5 w-5 transition-colors ${
-              isActive ? "text-primary" : "text-muted-foreground"
+              isActive ? "" : "text-muted-foreground"
             }`}
+            style={isActive ? { color: "#032c2c" } : {}}
           />
           <span
             className={`text-[10px] font-medium transition-colors ${
-              isActive ? "text-primary" : "text-muted-foreground"
+              isActive ? "" : "text-muted-foreground"
             }`}
+            style={isActive ? { color: "#032c2c" } : {}}
           >
             {item.label}
           </span>
