@@ -58,17 +58,54 @@ export default function Expenses() {
   const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [dbProjects, setDbProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
+  const [dbProjects, setDbProjects] = useState<{ id: string; name: string; emoji: string; partnerRelationship?: string }[]>([]);
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
-    supabase
-      .from("user_projects")
-      .select("id, name, emoji")
-      .then(({ data }) => {
-        if (data) setDbProjects(data);
+    const loadProjects = async () => {
+      // Get projects user owns
+      const { data: ownedProjects } = await supabase
+        .from("user_projects")
+        .select("id, name, emoji");
+      
+      // Get projects user is member of with relationship
+      const { data: memberProjects } = await supabase
+        .from("project_members")
+        .select("project_id, user_projects(id, name, emoji)")
+        .eq("user_id", user.id);
+      
+      // Get invites to determine relationships
+      const { data: invites } = await supabase
+        .from("project_invites")
+        .select("project_id, relationship, invited_email, invited_by")
+        .or(`invited_email.eq.${user.email},invited_by.eq.${user.id}`);
+      
+      const projectsMap = new Map<string, { id: string; name: string; emoji: string; partnerRelationship?: string }>();
+      
+      // Add owned projects
+      ownedProjects?.forEach(p => {
+        const invite = invites?.find(i => i.project_id === p.id && i.invited_by === user.id);
+        const rel = invite?.relationship?.toLowerCase();
+        let partnerRel: string | undefined;
+        if (rel === "husband") partnerRel = "wife";
+        else if (rel === "wife") partnerRel = "husband";
+        projectsMap.set(p.id, { ...p, partnerRelationship: partnerRel });
       });
+      
+      // Add member projects
+      memberProjects?.forEach(m => {
+        const proj = m.user_projects as any;
+        if (proj && !projectsMap.has(proj.id)) {
+          const invite = invites?.find(i => i.project_id === proj.id && i.invited_email === user.email);
+          const rel = invite?.relationship?.toLowerCase();
+          projectsMap.set(proj.id, { ...proj, partnerRelationship: rel });
+        }
+      });
+      
+      setDbProjects(Array.from(projectsMap.values()));
+    };
+    loadProjects();
   }, [user]);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
   const [customSources, setCustomSources] = useState<{ value: string; label: string }[]>([]);
