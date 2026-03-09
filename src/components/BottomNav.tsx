@@ -27,19 +27,22 @@ export function BottomNav() {
           {isActive && (
             <motion.div
               layoutId="nav-indicator"
-              className="absolute -top-px left-2 right-2 h-0.5 rounded-full bg-primary"
+              className="absolute -top-px left-2 right-2 h-0.5 rounded-full"
+              style={{ backgroundColor: "#032c2c" }}
               transition={{ type: "spring", stiffness: 400, damping: 30 }}
             />
           )}
           <item.icon
             className={`h-5 w-5 transition-colors ${
-              isActive ? "text-primary" : "text-muted-foreground"
+              isActive ? "" : "text-muted-foreground"
             }`}
+            style={isActive ? { color: "#032c2c" } : {}}
           />
           <span
             className={`text-[10px] font-medium transition-colors ${
-              isActive ? "text-primary" : "text-muted-foreground"
+              isActive ? "" : "text-muted-foreground"
             }`}
+            style={isActive ? { color: "#032c2c" } : {}}
           >
             {item.label}
           </span>
@@ -55,7 +58,8 @@ export function BottomNav() {
         <div className="flex flex-col items-center -mt-5">
           <button
             onClick={() => navigate("/expenses")}
-            className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 transition-transform"
+            className="flex items-center justify-center h-14 w-14 rounded-full text-white shadow-lg shadow-primary/30 active:scale-95 transition-transform"
+            style={{ backgroundColor: "#032c2c" }}
           >
             <Plus className="h-7 w-7" strokeWidth={2.5} />
           </button>

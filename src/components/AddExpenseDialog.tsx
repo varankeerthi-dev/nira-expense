@@ -72,7 +72,7 @@ export function AddExpenseDialog({ open, onOpenChange }: AddExpenseDialogProps) 
 
           {/* Project - Button style selector */}
           <div>
-            <label className="text-sm font-medium text-muted-foreground">Project</label>
+            <label className="text-sm font-medium text-muted-foreground">Expense Account</label>
             {selectedProjectData && (
               <div className="mt-1.5 flex items-center gap-2 p-2.5 rounded-xl bg-primary/10 border border-primary/20">
                 <span className="text-lg">{selectedProjectData.emoji}</span>

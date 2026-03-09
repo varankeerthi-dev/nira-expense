@@ -56,11 +56,11 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xs mx-auto rounded-2xl">
         <DialogHeader>
-          <DialogTitle>New Project</DialogTitle>
+          <DialogTitle>New Expense Account</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 mt-2">
           <div>
-            <label className="text-xs font-medium text-muted-foreground">Project Name</label>
+            <label className="text-xs font-medium text-muted-foreground">Account Name</label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -91,7 +91,7 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
             onClick={handleCreate}
             disabled={saving}
           >
-            {saving ? "Creating..." : "Create Project"}
+            {saving ? "Creating..." : "Create Account"}
           </Button>
         </div>
       </DialogContent>

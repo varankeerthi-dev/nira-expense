@@ -55,14 +55,14 @@ function generatePdf(
   doc.setFont("helvetica", "normal");
   doc.text(`Expense Report - ${monthLabel}`, 14, 22);
   doc.setFontSize(8);
-  doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")} | Currency: ${currencyCode}`, pageWidth - 14, 22, { align: "right" });
+  doc.text(`Generated: ${format(new Date(), "dd-MM-yy, hh:mm a")} | Currency: ${currencyCode}`, pageWidth - 14, 22, { align: "right" });
 
   const getHeaders = () => selectedFields.map((f) => AVAILABLE_FIELDS.find((af) => af.key === f)?.label || f);
 
   const getRow = (item: any) =>
     selectedFields.map((f) => {
       if (f === "amount") return String(item.amount || 0);
-      if (f === "date") return item.date ? format(new Date(item.date), "MMM d, yyyy") : "";
+      if (f === "date") return item.date ? format(new Date(item.date), "dd-MM-yy") : "";
       if (f === "payment_method") return (item.payment_method || "cash").toUpperCase();
       if (f === "project_name") return item.project_name || "Personal";
       if (f === "type") return (item.type || "").charAt(0).toUpperCase() + (item.type || "").slice(1);

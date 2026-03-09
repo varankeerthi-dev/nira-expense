@@ -48,7 +48,7 @@ export default function TransactionHistory() {
     const items = tab === "expense" ? filteredDbExpenses : filteredDbIncomes;
     const grouped: Record<string, typeof items> = {};
     items.forEach((t) => {
-      const dateKey = format(new Date(t.date), "MMM d, yyyy");
+      const dateKey = format(new Date(t.date), "dd-MM-yy");
       (grouped[dateKey] = grouped[dateKey] || []).push(t);
     });
     return grouped;

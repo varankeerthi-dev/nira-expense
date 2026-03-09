@@ -64,15 +64,13 @@ export default function Home() {
   const categoryData = useMemo(() => {
     const totals: Record<string, number> = {};
     expenses.forEach((e) => { const c = e.category || "Other"; totals[c] = (totals[c] || 0) + e.amount; });
-    const total = Object.values(totals).reduce((s, v) => s + v, 0) || 1;
-    return Object.entries(totals).map(([name, val], i) => ({ name, value: Math.round((val / total) * 100), color: categoryColors[i % categoryColors.length] }));
+    return Object.entries(totals).map(([name, val], i) => ({ name, amount: val, color: categoryColors[i % categoryColors.length] }));
   }, [expenses]);
 
   const incomeSourceData = useMemo(() => {
     const totals: Record<string, number> = {};
     incomes.forEach((i) => { const c = i.category || "Other"; totals[c] = (totals[c] || 0) + i.amount; });
-    const total = Object.values(totals).reduce((s, v) => s + v, 0) || 1;
-    return Object.entries(totals).map(([name, val], i) => ({ name, value: Math.round((val / total) * 100), color: categoryColors[i % categoryColors.length] }));
+    return Object.entries(totals).map(([name, val], i) => ({ name, amount: val, color: categoryColors[i % categoryColors.length] }));
   }, [incomes]);
 
   const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || "Arjun";
@@ -83,8 +81,8 @@ export default function Home() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <NiraLogo className="text-xl" />
-          <p className="text-sm text-muted-foreground">{greeting}, {displayName.split(" ")[0]} 👋</p>
+          <div style={{ color: "#032c2c" }}><NiraLogo className="text-xl" /></div>
+          <p className="text-sm font-medium" style={{ color: "#032c2c" }}>{greeting}, {displayName.split(" ")[0]} 👋</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -128,10 +126,10 @@ export default function Home() {
         </div>
       </motion.div>
 
-      {/* Projects */}
+      {/* Expense Accounts */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">Projects</h2>
+          <h2 className="text-lg font-semibold" style={{ color: "#032c2c" }}>Expense Accounts</h2>
           <button onClick={() => setCreateProjectOpen(true)} className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
             <Plus className="h-4 w-4 text-primary-foreground" />
           </button>
@@ -156,7 +154,7 @@ export default function Home() {
               </motion.div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground py-4">No projects yet. Create one to get started!</p>
+            <p className="text-sm text-muted-foreground py-4">No accounts yet. Create one to get started!</p>
           )}
         </div>
       </div>
@@ -164,7 +162,7 @@ export default function Home() {
       {/* Recent Expenses */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">Recent Expenses</h2>
+          <h2 className="text-lg font-semibold" style={{ color: "#032c2c" }}>Recent Expenses</h2>
           <Link to="/transactions" className="text-sm text-primary font-medium flex items-center gap-1">
             See all <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -185,7 +183,7 @@ export default function Home() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{txn.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {txn.project_name || "Personal"} · {format(new Date(txn.date), "MMM d")}
+                    {txn.project_name || "Personal"} · {format(new Date(txn.date), "dd-MM-yy")}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-0.5">
@@ -203,7 +201,7 @@ export default function Home() {
       {/* Recent Income */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">Recent Income</h2>
+          <h2 className="text-lg font-semibold" style={{ color: "#032c2c" }}>Recent Income</h2>
           <Link to="/transactions" className="text-sm text-primary font-medium flex items-center gap-1">
             See all <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -224,7 +222,7 @@ export default function Home() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{txn.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {txn.project_name || "Personal"} · {format(new Date(txn.date), "MMM d")}
+                    {txn.project_name || "Personal"} · {format(new Date(txn.date), "dd-MM-yy")}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-0.5">
@@ -241,17 +239,16 @@ export default function Home() {
 
       {/* Dashboard Section */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Dashboard</h2>
+        <h2 className="text-lg font-semibold" style={{ color: "#032c2c" }}>Dashboard</h2>
 
         {/* Dashboard Tab Switcher */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
           <button
             onClick={() => setDashboardView("expense")}
             className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              dashboardView === "expense"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground"
+              dashboardView === "expense" ? "shadow-sm" : "text-muted-foreground"
             }`}
+            style={dashboardView === "expense" ? { backgroundColor: "#032c2c", color: "white" } : {}}
           >
             <TrendingDown className="h-4 w-4" />
             Expenses
@@ -259,10 +256,9 @@ export default function Home() {
           <button
             onClick={() => setDashboardView("income")}
             className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              dashboardView === "income"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground"
+              dashboardView === "income" ? "shadow-sm" : "text-muted-foreground"
             }`}
+            style={dashboardView === "income" ? { backgroundColor: "#032c2c", color: "white" } : {}}
           >
             <TrendingUp className="h-4 w-4" />
             Income
@@ -363,39 +359,22 @@ export default function Home() {
           transition={{ delay: 0.5 }}
           className="glass-card rounded-2xl p-4"
         >
-          <h3 className="font-semibold text-sm mb-4">
+          <h3 className="font-semibold text-sm mb-4" style={{ color: "#032c2c" }}>
             {dashboardView === "expense" ? "By Category" : "By Source"}
           </h3>
-          <div className="flex items-center gap-4">
-            <div className="w-28 h-28">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={dashboardView === "expense" ? categoryData : incomeSourceData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={30}
-                    outerRadius={50}
-                    dataKey="value"
-                    strokeWidth={2}
-                    stroke="hsl(0, 0%, 100%)"
-                  >
-                    {(dashboardView === "expense" ? categoryData : incomeSourceData).map((entry, i) => (
-                      <Cell key={i} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex-1 space-y-2">
-              {(dashboardView === "expense" ? categoryData : incomeSourceData).map((cat) => (
-                <div key={cat.name} className="flex items-center gap-2">
+          <div className="space-y-3">
+            {(dashboardView === "expense" ? categoryData : incomeSourceData).map((cat) => (
+              <div key={cat.name} className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
                   <div className="h-2.5 w-2.5 rounded-full" style={{ background: cat.color }} />
-                  <span className="text-xs flex-1">{cat.name}</span>
-                  <span className="text-xs font-semibold">{cat.value}%</span>
+                  <span className="text-sm font-medium">{cat.name}</span>
                 </div>
-              ))}
-            </div>
+                <span className="text-sm font-bold">{formatINR(cat.amount)}</span>
+              </div>
+            ))}
+            {(dashboardView === "expense" ? categoryData : incomeSourceData).length === 0 && (
+              <p className="text-sm text-muted-foreground py-2 text-center">No data available</p>
+            )}
           </div>
         </motion.div>
       </div>

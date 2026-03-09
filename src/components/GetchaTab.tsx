@@ -59,7 +59,7 @@ export function GetchaTab() {
     if (!user) return;
     const { data, error } = await supabase
       .from("transactions")
-      .select("id, title, amount, category, date, lent_status, payment_method")
+      .select("id, title, amount, category, date, lent_status, payment_method, updated_at")
       .eq("user_id", user.id)
       .eq("type", "expense")
       .not("lent_status", "is", null)
@@ -144,7 +144,15 @@ export function GetchaTab() {
     (t) => t.lent_status !== "sponsored" && t.lent_status !== "received"
   );
   const completedTransactions = transactions.filter(
-    (t) => t.lent_status === "sponsored" || t.lent_status === "received"
+    (t) => {
+      if (t.lent_status !== "sponsored" && t.lent_status !== "received") return false;
+      // Hide if updated more than 3 days ago
+      if ((t as any).updated_at) {
+        const daysSinceUpdate = (new Date().getTime() - new Date((t as any).updated_at).getTime()) / (1000 * 3600 * 24);
+        if (daysSinceUpdate > 3) return false;
+      }
+      return true;
+    }
   );
 
   if (transactions.length === 0) {
@@ -183,7 +191,7 @@ export function GetchaTab() {
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{txn.title}</p>
                 <p className="text-[10px] text-muted-foreground">
-                  {txn.date} · {catLabel} · {txn.payment_method?.toUpperCase()}
+                  {new Date(txn.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '-')} · {catLabel} · {txn.payment_method?.toUpperCase()}
                 </p>
               </div>
               <div className="text-right shrink-0 ml-3">
@@ -225,7 +233,7 @@ export function GetchaTab() {
               <div key={txn.id} className="glass-card rounded-xl p-3 flex items-center gap-3 opacity-60 mb-2">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{txn.title}</p>
-                  <p className="text-[10px] text-muted-foreground">{txn.date}</p>
+                  <p className="text-[10px] text-muted-foreground">{new Date(txn.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '-')}</p>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <p className="font-semibold text-sm">{formatAmount(txn.amount)}</p>

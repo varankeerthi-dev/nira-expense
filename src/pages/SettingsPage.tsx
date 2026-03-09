@@ -58,7 +58,7 @@ export default function SettingsPage() {
           icon: CloudUpload,
           label: "Backup Now",
           desc: latestBackup
-            ? `Last backup: ${format(new Date(latestBackup.created_at), "MMM d, h:mm a")}`
+            ? `Last backup: ${format(new Date(latestBackup.created_at), "dd-MM-yy, h:mm a")}`
             : "Create a cloud backup of all your data",
           action: () => createBackup.mutate("manual"),
           loading: createBackup.isPending,
