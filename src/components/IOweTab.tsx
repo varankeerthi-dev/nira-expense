@@ -220,7 +220,7 @@ export function IOweTab() {
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{entry.title}</p>
                 <p className="text-[10px] text-muted-foreground">
-                  {entry.date}{entry.notes ? ` · ${entry.notes}` : ""}
+                  {new Date(entry.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '-')}{entry.notes ? ` · ${entry.notes}` : ""}
                 </p>
               </div>
               <div className="text-right shrink-0 ml-3">
