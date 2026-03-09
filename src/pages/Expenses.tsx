@@ -58,17 +58,54 @@ export default function Expenses() {
   const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [dbProjects, setDbProjects] = useState<{ id: string; name: string; emoji: string }[]>([]);
+  const [dbProjects, setDbProjects] = useState<{ id: string; name: string; emoji: string; partnerRelationship?: string }[]>([]);
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
-    supabase
-      .from("user_projects")
-      .select("id, name, emoji")
-      .then(({ data }) => {
-        if (data) setDbProjects(data);
+    const loadProjects = async () => {
+      // Get projects user owns
+      const { data: ownedProjects } = await supabase
+        .from("user_projects")
+        .select("id, name, emoji");
+      
+      // Get projects user is member of with relationship
+      const { data: memberProjects } = await supabase
+        .from("project_members")
+        .select("project_id, user_projects(id, name, emoji)")
+        .eq("user_id", user.id);
+      
+      // Get invites to determine relationships
+      const { data: invites } = await supabase
+        .from("project_invites")
+        .select("project_id, relationship, invited_email, invited_by")
+        .or(`invited_email.eq.${user.email},invited_by.eq.${user.id}`);
+      
+      const projectsMap = new Map<string, { id: string; name: string; emoji: string; partnerRelationship?: string }>();
+      
+      // Add owned projects
+      ownedProjects?.forEach(p => {
+        const invite = invites?.find(i => i.project_id === p.id && i.invited_by === user.id);
+        const rel = invite?.relationship?.toLowerCase();
+        let partnerRel: string | undefined;
+        if (rel === "husband") partnerRel = "wife";
+        else if (rel === "wife") partnerRel = "husband";
+        projectsMap.set(p.id, { ...p, partnerRelationship: partnerRel });
       });
+      
+      // Add member projects
+      memberProjects?.forEach(m => {
+        const proj = m.user_projects as any;
+        if (proj && !projectsMap.has(proj.id)) {
+          const invite = invites?.find(i => i.project_id === proj.id && i.invited_email === user.email);
+          const rel = invite?.relationship?.toLowerCase();
+          projectsMap.set(proj.id, { ...proj, partnerRelationship: rel });
+        }
+      });
+      
+      setDbProjects(Array.from(projectsMap.values()));
+    };
+    loadProjects();
   }, [user]);
   const [customCategories, setCustomCategories] = useState<{ value: string; label: string }[]>([]);
   const [customSources, setCustomSources] = useState<{ value: string; label: string }[]>([]);
@@ -107,6 +144,7 @@ export default function Expenses() {
     setSaving(true);
     try {
       const isLentCategory = category?.startsWith("lent-");
+      const isGivenToPartner = category?.startsWith("given-");
       const isSavingsCategory = category === "savings";
       
       const { error } = await supabase.from("transactions").insert({
@@ -119,7 +157,7 @@ export default function Expenses() {
         payment_method: paymentMethod,
         project_id: selectedProject || null,
         date: date || new Date().toISOString().split("T")[0],
-        lent_status: isLentCategory ? "waiting" : null,
+        lent_status: (isLentCategory || isGivenToPartner) ? "waiting" : null,
       });
 
       if (error) throw error;
@@ -236,12 +274,12 @@ export default function Expenses() {
         </div>
 
         {/* Payment Method */}
-        <div className="flex items-center gap-2 p-1 rounded-xl bg-secondary w-fit overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary w-fit overflow-x-auto max-w-full">
           <button
             onClick={() => setPaymentMethod("upi")}
-            className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
               paymentMethod === "upi"
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground"
             }`}
           >
@@ -249,9 +287,9 @@ export default function Expenses() {
           </button>
           <button
             onClick={() => setPaymentMethod("cash")}
-            className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
               paymentMethod === "cash"
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground"
             }`}
           >
@@ -260,13 +298,13 @@ export default function Expenses() {
           {activeTab === "expense" && (
             <button
               onClick={() => setPaymentMethod("savings")}
-              className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
                 paymentMethod === "savings"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground"
               }`}
             >
-              💰 From Savings
+              💰 Savings
             </button>
           )}
         </div>
@@ -326,9 +364,23 @@ export default function Expenses() {
 
         {/* Category / Source */}
         <div>
-          <label className="text-xs font-medium text-muted-foreground">
-            {activeTab === "expense" ? "Category" : "Source"}
-          </label>
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-medium text-muted-foreground">
+              {activeTab === "expense" ? "Category" : "Source"}
+            </label>
+            {activeTab === "expense" && selectedProjectData?.partnerRelationship && (
+              <button
+                onClick={() => {
+                  const rel = selectedProjectData.partnerRelationship;
+                  setCategory(`given-${rel}`);
+                  setTitle(`Given to ${rel?.charAt(0).toUpperCase()}${rel?.slice(1)}`);
+                }}
+                className="text-[10px] font-medium text-primary hover:underline"
+              >
+                💕 Given to {selectedProjectData.partnerRelationship?.charAt(0).toUpperCase()}{selectedProjectData.partnerRelationship?.slice(1)}
+              </button>
+            )}
+          </div>
           <Select value={category} onValueChange={setCategory}>
             <SelectTrigger className="mt-1 rounded-xl h-10">
               <SelectValue placeholder={activeTab === "expense" ? "Select category" : "Select source"} />
