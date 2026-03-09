@@ -16,7 +16,7 @@ const categoryIcons: Record<string, string> = {
 const tabs = [
   { key: "getcha" as const, label: "Getcha", icon: HandCoins },
   { key: "iowe" as const, label: "I Owe", icon: Wallet },
-  { key: "notes" as const, label: "That money?", icon: HandCoins },
+  { key: "notes" as const, label: "Notes", icon: StickyNote },
 ];
 
 export default function Notes() {
