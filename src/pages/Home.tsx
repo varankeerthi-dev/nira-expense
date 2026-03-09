@@ -1,10 +1,10 @@
-import { motion } from "framer-motion";
-import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera, X } from "lucide-react";
 import { NiraLogo } from "@/components/NiraLogo";
 
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
