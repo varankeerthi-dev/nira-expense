@@ -14,14 +14,14 @@ const categoryIcons: Record<string, string> = {
 };
 
 const tabs = [
-  { key: "notes" as const, label: "Notes", icon: StickyNote },
   { key: "getcha" as const, label: "Getcha", icon: HandCoins },
   { key: "iowe" as const, label: "I Owe", icon: Wallet },
+  { key: "notes" as const, label: "That money?", icon: HandCoins },
 ];
 
 export default function Notes() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"notes" | "getcha" | "iowe">("notes");
+  const [activeTab, setActiveTab] = useState<"notes" | "getcha" | "iowe">("getcha");
   const [expenseNotes, setExpenseNotes] = useState<any[]>([]);
 
   useEffect(() => {
