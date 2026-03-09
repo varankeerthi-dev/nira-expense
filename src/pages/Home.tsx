@@ -26,6 +26,7 @@ export default function Home() {
   const [dashboardView, setDashboardView] = useState<"expense" | "income">("expense");
   const [screenshotOpen, setScreenshotOpen] = useState(false);
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const currentMonth = useMemo(() => new Date(), []);
