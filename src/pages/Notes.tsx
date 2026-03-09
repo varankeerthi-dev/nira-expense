@@ -39,7 +39,7 @@ export default function Notes() {
           expenseTitle: t.title,
           category: t.category || "Other",
           note: t.notes,
-          date: format(new Date(t.date), "MMM d"),
+          date: format(new Date(t.date), "dd-MM-yy"),
           icon: categoryIcons[(t.category || "other").toLowerCase()] || "📋",
         })));
       });

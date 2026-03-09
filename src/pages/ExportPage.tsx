@@ -62,7 +62,7 @@ function generatePdf(
   const getRow = (item: any) =>
     selectedFields.map((f) => {
       if (f === "amount") return String(item.amount || 0);
-      if (f === "date") return item.date ? format(new Date(item.date), "MMM d, yyyy") : "";
+      if (f === "date") return item.date ? format(new Date(item.date), "dd-MM-yy") : "";
       if (f === "payment_method") return (item.payment_method || "cash").toUpperCase();
       if (f === "project_name") return item.project_name || "Personal";
       if (f === "type") return (item.type || "").charAt(0).toUpperCase() + (item.type || "").slice(1);

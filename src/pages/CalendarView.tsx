@@ -171,7 +171,7 @@ export default function CalendarView() {
       <div className="my-2 shrink-0">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-muted-foreground">
-            {format(selectedDate, "EEEE, MMM d")}
+            {format(selectedDate, "EEEE, dd-MM-yy")}
           </span>
           <span className="text-xs text-muted-foreground">
             {selectedTxns.length} transaction{selectedTxns.length !== 1 ? "s" : ""}
