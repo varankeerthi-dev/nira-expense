@@ -283,9 +283,9 @@ export default function Expenses() {
           </div>
         )}
 
-        {/* Project */}
+        {/* Expense Account */}
         <div>
-          <label className="text-xs font-medium text-muted-foreground">Project</label>
+          <label className="text-xs font-medium text-muted-foreground">Expense Account</label>
           {selectedProjectData ? (
             <div className="mt-1 flex items-center gap-2 p-2 rounded-xl bg-primary/10 border border-primary/20">
               <span className="text-base">{selectedProjectData.emoji}</span>
