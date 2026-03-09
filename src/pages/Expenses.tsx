@@ -117,6 +117,7 @@ export default function Expenses() {
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash" | "savings">("upi");
   const [spendReason, setSpendReason] = useState<string | null>(null);
   const [showExtras, setShowExtras] = useState(false);
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [category, setCategory] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
