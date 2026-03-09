@@ -446,6 +446,42 @@ export default function Expenses() {
           </div>
         )}
 
+        {/* Park to Savings - income only */}
+        {activeTab === "income" && (
+          <Button
+            variant="outline"
+            className="w-full rounded-xl h-11 text-sm font-semibold border-primary/30 text-primary hover:bg-primary/5"
+            onClick={async () => {
+              if (!user || !amount) {
+                toast.error("Enter an amount first");
+                return;
+              }
+              setSaving(true);
+              try {
+                const currentMonth = format(new Date(), "MMMM yyyy");
+                await supabase.from("user_savings").insert({
+                  user_id: user.id,
+                  amount: parseFloat(amount),
+                  type: "cash",
+                  month: currentMonth,
+                });
+                toast.success("Parked to savings! 🐷");
+                setAmount("");
+                setTitle("");
+                setCategory("");
+              } catch (err: any) {
+                toast.error("Failed to park savings");
+              } finally {
+                setSaving(false);
+              }
+            }}
+            disabled={saving || !amount}
+          >
+            <PiggyBank className="h-4 w-4 mr-2" />
+            Park to Savings
+          </Button>
+        )}
+
         {/* Submit */}
         <Button className="w-full rounded-xl h-11 text-base font-semibold" onClick={handleSubmit} disabled={saving}>
           {saving ? "Saving..." : activeTab === "expense" ? "Add Expense" : "Add Income"}
