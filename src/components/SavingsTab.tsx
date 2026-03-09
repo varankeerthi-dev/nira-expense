@@ -263,53 +263,36 @@ export function SavingsTab() {
         </button>
       )}
 
-      {/* Grouped by month - clickable */}
-      <div className="space-y-3 pt-2">
-        {Object.entries(groupedByMonth).map(([monthName, entries]) => {
-          const monthTotal = entries.reduce((s, e) => s + Number(e.amount), 0);
-          return (
-            <div key={monthName} className="space-y-1.5">
-              <button
-                onClick={() => {
-                  setSelectedSaving(entries[0]);
-                  fetchBreakdownForMonth(monthName);
-                  setIsBreakdownOpen(true);
-                }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors"
-              >
-                <span className="text-xs font-bold text-foreground">{monthName}</span>
-                <span className="text-xs font-bold text-primary tabular-nums">{formatAmount(monthTotal)}</span>
-              </button>
-              {entries.map((saving) => (
-                <div key={saving.id} className="glass-card rounded-xl p-3 flex items-center gap-3 ml-2">
-                  <div className="h-9 w-9 rounded-xl bg-secondary flex items-center justify-center text-base shrink-0">
-                    {typeIcons[saving.type] || "💰"}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[11px] text-muted-foreground capitalize font-medium">As {saving.type}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <p className="font-bold text-sm text-foreground tabular-nums">{formatAmount(saving.amount)}</p>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); openEdit(saving); }}
-                      className="text-muted-foreground hover:text-primary transition-colors p-1"
-                    >
-                      <Pencil className="w-3 h-3" />
-                    </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); handleDelete(saving.id); }}
-                      className="text-muted-foreground hover:text-destructive transition-colors p-1"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+      {/* Flat savings list */}
+      <div className="space-y-1.5 pt-2">
+        {savings.length > 0 ? (
+          savings.map((saving) => (
+            <div key={saving.id} className="glass-card rounded-xl p-3 flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-secondary flex items-center justify-center text-base shrink-0">
+                {typeIcons[saving.type] || "💰"}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{saving.month}</p>
+                <p className="text-[11px] text-muted-foreground capitalize">As {saving.type}</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <p className="font-bold text-sm text-foreground tabular-nums">{formatAmount(saving.amount)}</p>
+                <button
+                  onClick={() => openEdit(saving)}
+                  className="text-muted-foreground hover:text-primary transition-colors p-1"
+                >
+                  <Pencil className="w-3 h-3" />
+                </button>
+                <button
+                  onClick={() => handleDelete(saving.id)}
+                  className="text-muted-foreground hover:text-destructive transition-colors p-1"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
             </div>
-          );
-        })}
-
-        {savings.length === 0 && (
+          ))
+        ) : (
           <div className="text-center py-16 text-muted-foreground">
             <Coins className="w-12 h-12 mx-auto mb-3 opacity-20" />
             <p className="text-sm font-semibold">No savings added yet</p>
@@ -326,11 +309,11 @@ export function SavingsTab() {
           </DialogHeader>
           <div className="space-y-5 pt-2">
             <div>
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Month / Title</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Label</label>
               <Input
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
-                placeholder="e.g. October 2023"
+                placeholder="e.g. Emergency Fund, Gold Savings"
                 className="mt-1.5 h-11 rounded-xl"
               />
             </div>
@@ -400,7 +383,7 @@ export function SavingsTab() {
           </DialogHeader>
           <div className="space-y-5 pt-2">
             <div>
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Month / Title</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Label</label>
               <Input
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
