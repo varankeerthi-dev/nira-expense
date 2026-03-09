@@ -81,8 +81,8 @@ export default function Home() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <NiraLogo className="text-xl" />
-          <p className="text-sm text-muted-foreground">{greeting}, {displayName.split(" ")[0]} 👋</p>
+          <div style={{ color: "#032c2c" }}><NiraLogo className="text-xl" /></div>
+          <p className="text-sm font-medium" style={{ color: "#032c2c" }}>{greeting}, {displayName.split(" ")[0]} 👋</p>
         </div>
         <div className="flex items-center gap-2">
           <button
