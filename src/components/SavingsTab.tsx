@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Plus, PiggyBank, Lock, Trash2, Coins } from "lucide-react";
+import { Plus, PiggyBank, Lock, Trash2, Coins, Pencil, ChevronRight, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -18,15 +18,48 @@ interface Saving {
   created_at: string;
 }
 
+interface SavingsTransaction {
+  id: string;
+  title: string;
+  amount: number;
+  date: string;
+  category: string;
+  type: string;
+}
+
+const defaultSavingTypes = [
+  { value: "cash", label: "💵 Cash" },
+  { value: "gold", label: "🏆 Gold" },
+  { value: "investment", label: "📈 Investment" },
+  { value: "land", label: "🏠 Land" },
+];
+
+const typeIcons: Record<string, string> = {
+  cash: "💵",
+  gold: "🏆",
+  investment: "📈",
+  land: "🏠",
+};
+
 export function SavingsTab() {
   const { user } = useAuth();
   const { formatAmount } = useCurrency();
   const [savings, setSavings] = useState<Saving[]>([]);
   const [utilisedAmount, setUtilisedAmount] = useState(0);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isRefillOpen, setIsRefillOpen] = useState(false);
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+  const [selectedSaving, setSelectedSaving] = useState<Saving | null>(null);
+  const [breakdownTransactions, setBreakdownTransactions] = useState<SavingsTransaction[]>([]);
   const [amount, setAmount] = useState("");
   const [type, setType] = useState("cash");
   const [month, setMonth] = useState(format(new Date(), "MMMM yyyy"));
+  const [customTypes, setCustomTypes] = useState<{ value: string; label: string }[]>([]);
+  const [newCustomType, setNewCustomType] = useState("");
+  const [showAddCustom, setShowAddCustom] = useState(false);
+
+  const allSavingTypes = [...defaultSavingTypes, ...customTypes];
 
   useEffect(() => {
     if (!user) return;
@@ -56,6 +89,17 @@ export function SavingsTab() {
     }
   };
 
+  const fetchBreakdown = async (savingMonth: string) => {
+    const { data } = await supabase
+      .from("transactions")
+      .select("id, title, amount, date, category, type")
+      .eq("user_id", user?.id)
+      .eq("category", "savings")
+      .order("date", { ascending: false });
+    
+    if (data) setBreakdownTransactions(data);
+  };
+
   const handleAddSaving = async () => {
     if (!amount || !month) return;
     const { error } = await supabase.from("user_savings").insert({
@@ -72,9 +116,59 @@ export function SavingsTab() {
 
     toast.success("Savings added securely!");
     setIsAddOpen(false);
-    setAmount("");
-    setType("cash");
+    resetForm();
     fetchSavings();
+  };
+
+  const handleEditSaving = async () => {
+    if (!selectedSaving || !amount) return;
+    const { error } = await supabase
+      .from("user_savings")
+      .update({ amount: parseFloat(amount), type, month })
+      .eq("id", selectedSaving.id);
+
+    if (error) {
+      toast.error("Failed to update");
+      return;
+    }
+
+    toast.success("Savings updated!");
+    setIsEditOpen(false);
+    resetForm();
+    fetchSavings();
+  };
+
+  const handleRefillSavings = async () => {
+    if (!amount) return;
+    // Create an income transaction that goes to savings
+    const { error } = await supabase.from("transactions").insert({
+      user_id: user?.id,
+      title: "Refilled Savings",
+      amount: parseFloat(amount),
+      type: "income",
+      category: "savings",
+      payment_method: "cash",
+      date: new Date().toISOString().split("T")[0],
+    });
+
+    if (error) {
+      toast.error("Failed to save");
+      return;
+    }
+
+    // Also add to user_savings
+    await supabase.from("user_savings").insert({
+      user_id: user?.id,
+      amount: parseFloat(amount),
+      type: "cash",
+      month: format(new Date(), "MMMM yyyy"),
+    });
+
+    toast.success("Savings refilled! 💪");
+    setIsRefillOpen(false);
+    resetForm();
+    fetchSavings();
+    fetchUtilised();
   };
 
   const handleDelete = async (id: string) => {
@@ -83,6 +177,37 @@ export function SavingsTab() {
       toast.success("Deleted");
       fetchSavings();
     }
+  };
+
+  const handleAddCustomType = () => {
+    if (newCustomType.trim()) {
+      const val = newCustomType.trim().toLowerCase().replace(/[^a-z]/g, "") || `custom-${Date.now()}`;
+      setCustomTypes((prev) => [...prev, { value: val, label: newCustomType.trim() }]);
+      setType(val);
+      setNewCustomType("");
+      setShowAddCustom(false);
+    }
+  };
+
+  const resetForm = () => {
+    setAmount("");
+    setType("cash");
+    setMonth(format(new Date(), "MMMM yyyy"));
+    setSelectedSaving(null);
+  };
+
+  const openEdit = (saving: Saving) => {
+    setSelectedSaving(saving);
+    setAmount(saving.amount.toString());
+    setType(saving.type);
+    setMonth(saving.month);
+    setIsEditOpen(true);
+  };
+
+  const openBreakdown = (saving: Saving) => {
+    setSelectedSaving(saving);
+    fetchBreakdown(saving.month);
+    setIsBreakdownOpen(true);
   };
 
   const totalSaved = savings.reduce((sum, s) => sum + Number(s.amount), 0);
@@ -111,7 +236,10 @@ export function SavingsTab() {
       </div>
 
       {utilisedAmount > 0 && (
-        <div className="bg-destructive/5 border border-destructive/20 p-3 rounded-xl flex items-start gap-3 shadow-sm">
+        <button
+          onClick={() => setIsRefillOpen(true)}
+          className="w-full bg-destructive/5 border border-destructive/20 p-3 rounded-xl flex items-start gap-3 shadow-sm hover:bg-destructive/10 transition-colors text-left"
+        >
           <div className="p-2 bg-destructive/10 rounded-lg mt-0.5 shrink-0">
             <PiggyBank className="w-4 h-4 text-destructive" />
           </div>
@@ -123,26 +251,40 @@ export function SavingsTab() {
               Fill it again soon to keep your savings intact! 💪
             </p>
           </div>
-        </div>
+          <ChevronRight className="w-4 h-4 text-destructive/60 mt-2 shrink-0" />
+        </button>
       )}
 
       <div className="space-y-2.5 pt-2">
         {savings.map((saving) => (
-          <div key={saving.id} className="glass-card rounded-xl p-3 flex items-center gap-3">
+          <button
+            key={saving.id}
+            onClick={() => openBreakdown(saving)}
+            className="w-full glass-card rounded-xl p-3 flex items-center gap-3 hover:bg-secondary/50 transition-colors text-left"
+          >
             <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg shrink-0">
-              {saving.type === 'gold' ? '🏆' : '💵'}
+              {typeIcons[saving.type] || "💰"}
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm truncate">{saving.month}</p>
               <p className="text-[11px] text-muted-foreground capitalize font-medium mt-0.5">As {saving.type}</p>
             </div>
-            <div className="flex flex-col items-end gap-1.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <p className="font-bold text-[15px] text-foreground">{formatAmount(saving.amount)}</p>
-              <button onClick={() => handleDelete(saving.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+              <button
+                onClick={(e) => { e.stopPropagation(); openEdit(saving); }}
+                className="text-muted-foreground hover:text-primary transition-colors p-1"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); handleDelete(saving.id); }}
+                className="text-muted-foreground hover:text-destructive transition-colors p-1"
+              >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
-          </div>
+          </button>
         ))}
 
         {savings.length === 0 && (
@@ -154,6 +296,7 @@ export function SavingsTab() {
         )}
       </div>
 
+      {/* Add Savings Dialog */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="w-[90vw] max-w-md rounded-2xl p-6">
           <DialogHeader>
@@ -186,14 +329,150 @@ export function SavingsTab() {
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">💵 Cash</SelectItem>
-                  <SelectItem value="gold">🏆 Gold</SelectItem>
+                  {allSavingTypes.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
+              {!showAddCustom ? (
+                <button
+                  onClick={() => setShowAddCustom(true)}
+                  className="mt-1.5 text-[10px] text-primary font-medium flex items-center gap-0.5"
+                >
+                  <Plus className="h-2.5 w-2.5" /> Add custom type
+                </button>
+              ) : (
+                <div className="mt-1.5 flex gap-1.5">
+                  <Input
+                    placeholder="e.g. 🏦 FD"
+                    value={newCustomType}
+                    onChange={(e) => setNewCustomType(e.target.value)}
+                    className="rounded-xl text-xs h-8"
+                  />
+                  <Button size="sm" variant="secondary" className="rounded-xl h-8 text-xs shrink-0" onClick={handleAddCustomType}>
+                    Add
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="rounded-xl h-8 shrink-0 px-1.5"
+                    onClick={() => { setShowAddCustom(false); setNewCustomType(""); }}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
             </div>
             <Button className="w-full h-12 rounded-xl text-base font-bold mt-2" onClick={handleAddSaving}>
               Save Securely 🔒
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Savings Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="w-[90vw] max-w-md rounded-2xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl">Edit Savings</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-5 pt-2">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Month / Title</label>
+              <Input
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
+                placeholder="e.g. October 2023"
+                className="mt-1.5 h-11 rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Amount</label>
+              <Input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0"
+                className="mt-1.5 h-11 rounded-xl text-lg font-bold"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Saved As</label>
+              <Select value={type} onValueChange={setType}>
+                <SelectTrigger className="mt-1.5 h-11 rounded-xl">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {allSavingTypes.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button className="w-full h-12 rounded-xl text-base font-bold mt-2" onClick={handleEditSaving}>
+              Update Savings
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Refill Savings Dialog */}
+      <Dialog open={isRefillOpen} onOpenChange={setIsRefillOpen}>
+        <DialogContent className="w-[90vw] max-w-md rounded-2xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl">Refill Your Savings 💪</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            You've used {formatAmount(utilisedAmount)} from your savings. Add it back to stay on track!
+          </p>
+          <div className="space-y-5 pt-2">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Amount to Refill</label>
+              <Input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder={utilisedAmount.toString()}
+                className="mt-1.5 h-11 rounded-xl text-lg font-bold"
+              />
+            </div>
+            <Button className="w-full h-12 rounded-xl text-base font-bold mt-2" onClick={handleRefillSavings}>
+              Refill Savings
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Breakdown Dialog */}
+      <Dialog open={isBreakdownOpen} onOpenChange={setIsBreakdownOpen}>
+        <DialogContent className="w-[90vw] max-w-md rounded-2xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl">{selectedSaving?.month} Breakdown</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2 max-h-[50vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/20">
+              <span className="text-sm font-medium">Saved Amount</span>
+              <span className="font-bold text-primary">{formatAmount(selectedSaving?.amount || 0)}</span>
+            </div>
+            {breakdownTransactions.length > 0 && (
+              <>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider pt-2">Related Transactions</p>
+                {breakdownTransactions.map((t) => (
+                  <div key={t.id} className="flex items-center justify-between p-3 bg-secondary/30 rounded-xl">
+                    <div>
+                      <p className="text-sm font-medium">{t.title}</p>
+                      <p className="text-[10px] text-muted-foreground">{t.date}</p>
+                    </div>
+                    <span className={`font-bold text-sm ${t.type === 'income' ? 'text-green-600' : 'text-red-500'}`}>
+                      {t.type === 'income' ? '+' : '-'}{formatAmount(t.amount)}
+                    </span>
+                  </div>
+                ))}
+              </>
+            )}
+            {breakdownTransactions.length === 0 && (
+              <p className="text-center text-sm text-muted-foreground py-4">No related transactions yet</p>
+            )}
           </div>
         </DialogContent>
       </Dialog>

@@ -26,6 +26,7 @@ const expenseCategories = [
   { value: "entertainment", label: "🎬 Entertainment" },
   { value: "supplies", label: "📦 Supplies" },
   { value: "software", label: "🛠️ Software" },
+  { value: "savings", label: "🐷 Savings" },
   { value: "lent-friend", label: "🤝 Lent to Friend" },
   { value: "lent-dinner", label: "🍕 Paid Their Dinner" },
   { value: "lent-tickets", label: "🎬 Paid Their Tickets" },
@@ -42,6 +43,7 @@ const incomeSources = [
   { value: "appa-pappa", label: "👨‍👦 Appa/Pappa's love" },
   { value: "ma-amma", label: "👩‍👦 Ma/Amma's love" },
   { value: "sister", label: "👧 Sister given" },
+  { value: "savings", label: "🐷 Savings" },
   { value: "refund", label: "🔄 Refund" },
   { value: "other", label: "📋 Other" },
 ];
