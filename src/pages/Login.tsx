@@ -31,8 +31,9 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Detect if running in standalone APK or custom domain
+  // Detect if running in a native (Capacitor) app or outside Lovable preview domains
   const isStandaloneApp = () => {
+    if (Capacitor.isNativePlatform()) return true;
     const hostname = window.location.hostname;
     return (
       !hostname.includes("lovable.app") &&
