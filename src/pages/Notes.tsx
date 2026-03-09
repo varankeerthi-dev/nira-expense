@@ -50,6 +50,7 @@ export default function Notes() {
   const titleMap = {
     getcha: "Getcha 💸",
     iowe: "I Owe Them 🤝",
+    savings: "Savings 💰",
     notes: "Notes 📝",
   };
 
