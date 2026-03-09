@@ -382,16 +382,37 @@ export default function Expenses() {
               </button>
             )}
           </div>
-          <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="mt-1 rounded-xl h-10">
-              <SelectValue placeholder={activeTab === "expense" ? "Select category" : "Select source"} />
-            </SelectTrigger>
-            <SelectContent>
-              {categories.map((cat) => (
-                <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <button
+            onClick={() => setCategoryPickerOpen(true)}
+            className="mt-1 w-full h-10 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm"
+          >
+            <span className={category ? "text-foreground" : "text-muted-foreground"}>
+              {category ? categories.find(c => c.value === category)?.label || category : (activeTab === "expense" ? "Select category" : "Select source")}
+            </span>
+            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          </button>
+          <Dialog open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
+            <DialogContent className="w-[90vw] max-w-md rounded-2xl p-5 max-h-[70vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{activeTab === "expense" ? "Select Category" : "Select Source"}</DialogTitle>
+              </DialogHeader>
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.value}
+                    onClick={() => { setCategory(cat.value); setCategoryPickerOpen(false); }}
+                    className={`p-3 rounded-xl border text-left text-sm font-medium transition-all ${
+                      category === cat.value
+                        ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                        : "border-border bg-card hover:border-primary/40"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </DialogContent>
+          </Dialog>
           {!showNewCategory ? (
             <button
               onClick={() => setShowNewCategory(true)}
