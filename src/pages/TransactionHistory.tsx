@@ -237,7 +237,7 @@ export default function TransactionHistory() {
                     {icon}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm truncate">{item.title}</p>
+                    <p className="font-medium text-sm truncate capitalize">{item.title?.toLowerCase()}</p>
                     <p className="text-xs text-muted-foreground">{subText}</p>
                   </div>
                   <div className="flex flex-col items-end gap-0.5">

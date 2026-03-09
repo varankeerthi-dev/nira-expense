@@ -304,7 +304,7 @@ export default function Expenses() {
                   : "text-muted-foreground"
               }`}
             >
-              💰 Savings
+              💰 From Savings
             </button>
           )}
         </div>

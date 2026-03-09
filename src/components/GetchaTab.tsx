@@ -318,7 +318,7 @@ export function GetchaTab() {
                 <span>⏳</span>
                 <span>📊 Partial</span>
                 <span>✅ Full</span>
-                <span>💝 Sponsor</span>
+                <span>💝 Sponsored</span>
                 <span>❌</span>
               </div>
             </div>
