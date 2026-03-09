@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown } from "lucide-react";
+import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown, PiggyBank } from "lucide-react";
+import { format } from "date-fns";
 import { CreateProjectDialog } from "@/components/CreateProjectDialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
