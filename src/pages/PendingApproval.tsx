@@ -1,8 +1,12 @@
 import { motion } from "framer-motion";
-import { Clock, LogOut } from "lucide-react";
+import { Clock, LogOut, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
-export default function PendingApproval() {
+interface PendingApprovalProps {
+  trialExpired?: boolean;
+}
+
+export default function PendingApproval({ trialExpired = false }: PendingApprovalProps) {
   const { signOut, user } = useAuth();
 
   return (
@@ -13,13 +17,30 @@ export default function PendingApproval() {
         className="w-full max-w-sm space-y-6 text-center"
       >
         <div className="flex flex-col items-center gap-4">
-          <div className="h-20 w-20 rounded-full bg-amber-500/15 flex items-center justify-center">
-            <Clock className="h-10 w-10 text-amber-500" />
+          <div className={`h-20 w-20 rounded-full flex items-center justify-center ${
+            trialExpired ? "bg-destructive/15" : "bg-amber-500/15"
+          }`}>
+            {trialExpired ? (
+              <AlertTriangle className="h-10 w-10 text-destructive" />
+            ) : (
+              <Clock className="h-10 w-10 text-amber-500" />
+            )}
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Pending Approval</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {trialExpired ? "Trial Expired" : "Pending Approval"}
+          </h1>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Your account <span className="font-medium text-foreground">{user?.email}</span> is
-            waiting for admin approval. You'll get access once approved.
+            {trialExpired ? (
+              <>
+                Your 3-month free trial for <span className="font-medium text-foreground">{user?.email}</span> has
+                expired. Please contact the admin to extend your access.
+              </>
+            ) : (
+              <>
+                Your account <span className="font-medium text-foreground">{user?.email}</span> is
+                waiting for admin approval. You'll get access once approved.
+              </>
+            )}
           </p>
         </div>
 
@@ -28,14 +49,29 @@ export default function PendingApproval() {
             What happens next?
           </p>
           <ul className="text-sm text-muted-foreground space-y-1.5">
-            <li className="flex items-start gap-2">
-              <span className="text-primary mt-0.5">•</span>
-              The admin will review your request
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-primary mt-0.5">•</span>
-              Once approved, refresh the page to access the app
-            </li>
+            {trialExpired ? (
+              <>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary mt-0.5">•</span>
+                  Contact the admin to extend your account access
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary mt-0.5">•</span>
+                  Once extended, refresh the page to continue using the app
+                </li>
+              </>
+            ) : (
+              <>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary mt-0.5">•</span>
+                  The admin will review your request
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary mt-0.5">•</span>
+                  Once approved, refresh the page to access the app
+                </li>
+              </>
+            )}
           </ul>
         </div>
 

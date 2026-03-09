@@ -33,7 +33,7 @@ const queryClient = new QueryClient();
 
 function ProtectedRoutes() {
   const { user, loading } = useAuth();
-  const { isApproved, loading: approvalLoading } = useApprovalStatus();
+  const { isApproved, loading: approvalLoading, trialExpired } = useApprovalStatus();
   const [searchParams] = useSearchParams();
   useTransactionNotifications();
   const isPreview = searchParams.get("preview") === "true" || sessionStorage.getItem("preview_mode") === "true";
