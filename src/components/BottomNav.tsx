@@ -39,7 +39,7 @@ export function BottomNav() {
             style={isActive ? { color: "#032c2c" } : {}}
           />
           <span
-            className={`text-[10px] font-medium transition-colors ${
+            className={`text-[9px] font-medium transition-colors whitespace-nowrap ${
               isActive ? "" : "text-muted-foreground"
             }`}
             style={isActive ? { color: "#032c2c" } : {}}
