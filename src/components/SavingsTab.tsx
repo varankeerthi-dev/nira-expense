@@ -89,7 +89,8 @@ export function SavingsTab() {
     }
   };
 
-  const fetchBreakdown = async (savingMonth: string) => {
+  const fetchBreakdownForMonth = async (savingMonth: string) => {
+    // Fetch all savings-category transactions
     const { data } = await supabase
       .from("transactions")
       .select("id, title, amount, date, category, type")
@@ -140,6 +141,7 @@ export function SavingsTab() {
 
   const handleRefillSavings = async () => {
     if (!amount) return;
+    const currentMonth = format(new Date(), "MMMM yyyy");
     // Create an income transaction that goes to savings
     const { error } = await supabase.from("transactions").insert({
       user_id: user?.id,
@@ -156,12 +158,12 @@ export function SavingsTab() {
       return;
     }
 
-    // Also add to user_savings
+    // Add to user_savings - auto-create month
     await supabase.from("user_savings").insert({
       user_id: user?.id,
       amount: parseFloat(amount),
       type: "cash",
-      month: format(new Date(), "MMMM yyyy"),
+      month: currentMonth,
     });
 
     toast.success("Savings refilled! 💪");
@@ -206,9 +208,15 @@ export function SavingsTab() {
 
   const openBreakdown = (saving: Saving) => {
     setSelectedSaving(saving);
-    fetchBreakdown(saving.month);
+    fetchBreakdownForMonth(saving.month);
     setIsBreakdownOpen(true);
   };
+
+  // Group savings by month
+  const groupedByMonth = savings.reduce<Record<string, Saving[]>>((acc, s) => {
+    (acc[s.month] = acc[s.month] || []).push(s);
+    return acc;
+  }, {});
 
   const totalSaved = savings.reduce((sum, s) => sum + Number(s.amount), 0);
 
@@ -255,37 +263,51 @@ export function SavingsTab() {
         </button>
       )}
 
-      <div className="space-y-2.5 pt-2">
-        {savings.map((saving) => (
-          <button
-            key={saving.id}
-            onClick={() => openBreakdown(saving)}
-            className="w-full glass-card rounded-xl p-3 flex items-center gap-3 hover:bg-secondary/50 transition-colors text-left"
-          >
-            <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg shrink-0">
-              {typeIcons[saving.type] || "💰"}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm truncate">{saving.month}</p>
-              <p className="text-[11px] text-muted-foreground capitalize font-medium mt-0.5">As {saving.type}</p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <p className="font-bold text-[15px] text-foreground">{formatAmount(saving.amount)}</p>
+      {/* Grouped by month - clickable */}
+      <div className="space-y-3 pt-2">
+        {Object.entries(groupedByMonth).map(([monthName, entries]) => {
+          const monthTotal = entries.reduce((s, e) => s + Number(e.amount), 0);
+          return (
+            <div key={monthName} className="space-y-1.5">
               <button
-                onClick={(e) => { e.stopPropagation(); openEdit(saving); }}
-                className="text-muted-foreground hover:text-primary transition-colors p-1"
+                onClick={() => {
+                  setSelectedSaving(entries[0]);
+                  fetchBreakdownForMonth(monthName);
+                  setIsBreakdownOpen(true);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors"
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <span className="text-xs font-bold text-foreground">{monthName}</span>
+                <span className="text-xs font-bold text-primary tabular-nums">{formatAmount(monthTotal)}</span>
               </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); handleDelete(saving.id); }}
-                className="text-muted-foreground hover:text-destructive transition-colors p-1"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              {entries.map((saving) => (
+                <div key={saving.id} className="glass-card rounded-xl p-3 flex items-center gap-3 ml-2">
+                  <div className="h-9 w-9 rounded-xl bg-secondary flex items-center justify-center text-base shrink-0">
+                    {typeIcons[saving.type] || "💰"}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[11px] text-muted-foreground capitalize font-medium">As {saving.type}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <p className="font-bold text-sm text-foreground tabular-nums">{formatAmount(saving.amount)}</p>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); openEdit(saving); }}
+                      className="text-muted-foreground hover:text-primary transition-colors p-1"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDelete(saving.id); }}
+                      className="text-muted-foreground hover:text-destructive transition-colors p-1"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
-          </button>
-        ))}
+          );
+        })}
 
         {savings.length === 0 && (
           <div className="text-center py-16 text-muted-foreground">
@@ -382,7 +404,6 @@ export function SavingsTab() {
               <Input
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
-                placeholder="e.g. October 2023"
                 className="mt-1.5 h-11 rounded-xl"
               />
             </div>
@@ -392,7 +413,6 @@ export function SavingsTab() {
                 type="number"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="0"
                 className="mt-1.5 h-11 rounded-xl text-lg font-bold"
               />
             </div>
@@ -447,23 +467,30 @@ export function SavingsTab() {
       <Dialog open={isBreakdownOpen} onOpenChange={setIsBreakdownOpen}>
         <DialogContent className="w-[90vw] max-w-md rounded-2xl p-6">
           <DialogHeader>
-            <DialogTitle className="text-xl">{selectedSaving?.month} Breakdown</DialogTitle>
+            <DialogTitle className="text-xl">{selectedSaving?.month} — Breakup</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 pt-2 max-h-[50vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/20">
-              <span className="text-sm font-medium">Saved Amount</span>
-              <span className="font-bold text-primary">{formatAmount(selectedSaving?.amount || 0)}</span>
-            </div>
+            {/* Show all entries for this month */}
+            {selectedSaving && groupedByMonth[selectedSaving.month]?.map((s) => (
+              <div key={s.id} className="flex items-center justify-between p-3 bg-primary/5 rounded-xl border border-primary/20">
+                <div className="flex items-center gap-2">
+                  <span className="text-base">{typeIcons[s.type] || "💰"}</span>
+                  <span className="text-sm font-medium capitalize">As {s.type}</span>
+                </div>
+                <span className="font-bold text-primary tabular-nums">{formatAmount(s.amount)}</span>
+              </div>
+            ))}
+
             {breakdownTransactions.length > 0 && (
               <>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider pt-2">Related Transactions</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider pt-2">Savings Transactions</p>
                 {breakdownTransactions.map((t) => (
                   <div key={t.id} className="flex items-center justify-between p-3 bg-secondary/30 rounded-xl">
                     <div>
                       <p className="text-sm font-medium">{t.title}</p>
                       <p className="text-[10px] text-muted-foreground">{t.date}</p>
                     </div>
-                    <span className={`font-bold text-sm ${t.type === 'income' ? 'text-green-600' : 'text-red-500'}`}>
+                    <span className={`font-bold text-sm tabular-nums ${t.type === 'income' ? 'text-green-600' : 'text-red-500'}`}>
                       {t.type === 'income' ? '+' : '-'}{formatAmount(t.amount)}
                     </span>
                   </div>
@@ -471,7 +498,7 @@ export function SavingsTab() {
               </>
             )}
             {breakdownTransactions.length === 0 && (
-              <p className="text-center text-sm text-muted-foreground py-4">No related transactions yet</p>
+              <p className="text-center text-sm text-muted-foreground py-4">No savings transactions yet</p>
             )}
           </div>
         </DialogContent>
