@@ -208,10 +208,10 @@ export default function Expenses() {
         </div>
 
         {/* Payment Method */}
-        <div className="flex items-center gap-2 p-1 rounded-xl bg-secondary w-fit">
+        <div className="flex items-center gap-2 p-1 rounded-xl bg-secondary w-fit overflow-x-auto max-w-full">
           <button
             onClick={() => setPaymentMethod("upi")}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
               paymentMethod === "upi"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground"
@@ -221,7 +221,7 @@ export default function Expenses() {
           </button>
           <button
             onClick={() => setPaymentMethod("cash")}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
               paymentMethod === "cash"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground"
@@ -229,6 +229,18 @@ export default function Expenses() {
           >
             💵 Cash
           </button>
+          {activeTab === "expense" && (
+            <button
+              onClick={() => setPaymentMethod("savings")}
+              className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
+                paymentMethod === "savings"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              💰 From Savings
+            </button>
+          )}
         </div>
 
         {/* Date (show if pre-filled from SMS) */}

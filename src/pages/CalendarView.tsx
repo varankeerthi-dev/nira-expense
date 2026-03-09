@@ -177,8 +177,8 @@ export default function CalendarView() {
         <div className="h-px bg-border mt-1.5" />
       </div>
 
-      {/* Bottom Half — Scrollable transaction list */}
-      <div className="flex-1 overflow-y-auto min-h-0 space-y-2 pb-4">
+      {/* Bottom Half — Full down transaction list */}
+      <div className="space-y-2 pb-4">
         <AnimatePresence mode="wait">
           {selectedTxns.length === 0 ? (
             <motion.div

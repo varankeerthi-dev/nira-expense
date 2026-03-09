@@ -123,6 +123,7 @@ export default function Notes() {
         </>
       )}
       {activeTab === "iowe" && <IOweTab />}
+      {activeTab === "savings" && <SavingsTab />}
     </div>
   );
 }
