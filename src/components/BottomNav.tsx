@@ -4,12 +4,12 @@ import { motion } from "framer-motion";
 
 const leftNav = [
   { to: "/", icon: Home, label: "Home" },
-  { to: "/transactions", icon: IndianRupee, label: "Transactions" },
+  { to: "/notes", icon: HandCoins, label: "That money?" },
 ];
 
 const rightNav = [
+  { to: "/transactions", icon: IndianRupee, label: "Transactions" },
   { to: "/sms", icon: MessageSquare, label: "SMS" },
-  { to: "/notes", icon: HandCoins, label: "That money?" },
 ];
 
 export function BottomNav() {
