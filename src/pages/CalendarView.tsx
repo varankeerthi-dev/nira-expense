@@ -80,7 +80,7 @@ export default function CalendarView() {
   };
 
   return (
-    <div className="px-4 pt-10 pb-24 flex flex-col h-[100dvh]">
+    <div className="px-4 pt-10 pb-24 flex flex-col min-h-screen">
       {/* Header */}
       <div className="flex items-center gap-3 mb-3 shrink-0">
         <Link to="/transactions" className="h-9 w-9 rounded-full bg-card border border-border flex items-center justify-center">
