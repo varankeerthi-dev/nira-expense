@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { StickyNote, HandCoins, Wallet } from "lucide-react";
+import { StickyNote, HandCoins, Wallet, PiggyBank } from "lucide-react";
 import { GetchaTab } from "@/components/GetchaTab";
 import { IOweTab } from "@/components/IOweTab";
+import { SavingsTab } from "@/components/SavingsTab";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
@@ -16,12 +17,13 @@ const categoryIcons: Record<string, string> = {
 const tabs = [
   { key: "getcha" as const, label: "Getcha", icon: HandCoins },
   { key: "iowe" as const, label: "I Owe", icon: Wallet },
+  { key: "savings" as const, label: "Savings", icon: PiggyBank },
   { key: "notes" as const, label: "Notes", icon: StickyNote },
 ];
 
 export default function Notes() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"notes" | "getcha" | "iowe">("getcha");
+  const [activeTab, setActiveTab] = useState<"notes" | "getcha" | "iowe" | "savings">("getcha");
   const [expenseNotes, setExpenseNotes] = useState<any[]>([]);
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export default function Notes() {
   const titleMap = {
     getcha: "Getcha 💸",
     iowe: "I Owe Them 🤝",
+    savings: "Savings 💰",
     notes: "Notes 📝",
   };
 
@@ -120,6 +123,7 @@ export default function Notes() {
         </>
       )}
       {activeTab === "iowe" && <IOweTab />}
+      {activeTab === "savings" && <SavingsTab />}
     </div>
   );
 }

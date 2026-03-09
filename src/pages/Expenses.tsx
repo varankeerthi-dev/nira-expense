@@ -39,6 +39,9 @@ const incomeSources = [
   { value: "investment", label: "📈 Investment" },
   { value: "business", label: "🚀 Business" },
   { value: "gift", label: "🎁 Gift" },
+  { value: "appa-pappa", label: "👨‍👦 Appa/Pappa's love" },
+  { value: "ma-amma", label: "👩‍👦 Ma/Amma's love" },
+  { value: "sister", label: "👧 Sister given" },
   { value: "refund", label: "🔄 Refund" },
   { value: "other", label: "📋 Other" },
 ];
@@ -71,7 +74,7 @@ export default function Expenses() {
   const [title, setTitle] = useState(prefill?.title || "");
   const [amount, setAmount] = useState(prefill?.amount?.toString() || "");
   const [date, setDate] = useState(prefill?.date || "");
-  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash">("upi");
+  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash" | "savings">("upi");
   const [spendReason, setSpendReason] = useState<string | null>(null);
   const [showExtras, setShowExtras] = useState(false);
   const [category, setCategory] = useState("");
@@ -205,10 +208,10 @@ export default function Expenses() {
         </div>
 
         {/* Payment Method */}
-        <div className="flex items-center gap-2 p-1 rounded-xl bg-secondary w-fit">
+        <div className="flex items-center gap-2 p-1 rounded-xl bg-secondary w-fit overflow-x-auto max-w-full">
           <button
             onClick={() => setPaymentMethod("upi")}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
               paymentMethod === "upi"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground"
@@ -218,7 +221,7 @@ export default function Expenses() {
           </button>
           <button
             onClick={() => setPaymentMethod("cash")}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
               paymentMethod === "cash"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground"
@@ -226,6 +229,18 @@ export default function Expenses() {
           >
             💵 Cash
           </button>
+          {activeTab === "expense" && (
+            <button
+              onClick={() => setPaymentMethod("savings")}
+              className={`px-3 py-1 shrink-0 rounded-lg text-xs font-semibold transition-all ${
+                paymentMethod === "savings"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              💰 From Savings
+            </button>
+          )}
         </div>
 
         {/* Date (show if pre-filled from SMS) */}
