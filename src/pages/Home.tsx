@@ -129,7 +129,7 @@ export default function Home() {
       {/* Projects */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">Projects</h2>
+          <h2 className="text-lg font-semibold" style={{ color: "#032c2c" }}>Expense Accounts</h2>
           <button onClick={() => setCreateProjectOpen(true)} className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
             <Plus className="h-4 w-4 text-primary-foreground" />
           </button>
