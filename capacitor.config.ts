@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'app.lovable.696427f1a92c4dd29f5418d6fa4c8d6f',
+  appId: 'app.lovable.niraexpense',
   appName: 'nira-expense',
   webDir: 'dist',
   server: {
