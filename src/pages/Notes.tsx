@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { StickyNote, HandCoins, Wallet } from "lucide-react";
+import { StickyNote, HandCoins, Wallet, PiggyBank } from "lucide-react";
 import { GetchaTab } from "@/components/GetchaTab";
 import { IOweTab } from "@/components/IOweTab";
+import { SavingsTab } from "@/components/SavingsTab";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
