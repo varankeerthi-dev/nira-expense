@@ -171,11 +171,11 @@ function generatePdf(
   doc.setFontSize(11);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(239, 68, 68);
-  doc.text(formatAmount(totalExp), 22, boxY + 20);
+  doc.text(formatPdfAmount(totalExp), 22, boxY + 20);
   doc.setTextColor(37, 99, 235);
-  doc.text(formatAmount(totalInc), pageWidth / 2 - 10, boxY + 20);
+  doc.text(formatPdfAmount(totalInc), pageWidth / 2 - 10, boxY + 20);
   doc.setTextColor(net >= 0 ? 22 : 239, net >= 0 ? 163 : 68, net >= 0 ? 74 : 68);
-  doc.text(formatAmount(net), pageWidth - 50, boxY + 20);
+  doc.text(formatPdfAmount(net), pageWidth - 50, boxY + 20);
 
   // Footer
   const footerY = doc.internal.pageSize.getHeight() - 10;
