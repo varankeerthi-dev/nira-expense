@@ -76,10 +76,7 @@ export default function CalendarView() {
   }, [currentMonth]);
 
   const compactAmount = (n: number) => {
-    if (n >= 100000) return `${(n / 100000).toFixed(0)}L`;
-    if (n >= 1000) return `${(n / 1000).toFixed(0)}k`;
-    if (n >= 100) return `${Math.round(n)}`;
-    return `${n}`;
+    return `${Math.round(n)}`;
   };
 
   return (
