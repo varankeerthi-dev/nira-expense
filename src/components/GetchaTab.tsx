@@ -59,7 +59,7 @@ export function GetchaTab() {
     if (!user) return;
     const { data, error } = await supabase
       .from("transactions")
-      .select("id, title, amount, category, date, lent_status, payment_method")
+      .select("id, title, amount, category, date, lent_status, payment_method, updated_at")
       .eq("user_id", user.id)
       .eq("type", "expense")
       .not("lent_status", "is", null)
