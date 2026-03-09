@@ -39,6 +39,7 @@ function generatePdf(
   selectedFields: FieldKey[],
   formatAmount: (n: number) => string,
   currencyCode: string,
+  locale: string = "en-IN"
 ) {
   const doc = new jsPDF();
   const monthLabel = format(month, "MMMM yyyy");
