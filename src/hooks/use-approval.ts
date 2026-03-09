@@ -6,6 +6,8 @@ export function useApprovalStatus() {
   const { user } = useAuth();
   const [isApproved, setIsApproved] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  const [trialExpired, setTrialExpired] = useState(false);
+  const [trialExpiresAt, setTrialExpiresAt] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -16,7 +18,7 @@ export function useApprovalStatus() {
 
     supabase
       .from("profiles")
-      .select("is_approved")
+      .select("is_approved, trial_expires_at")
       .eq("user_id", user.id)
       .single()
       .then(({ data, error }) => {
@@ -24,11 +26,24 @@ export function useApprovalStatus() {
           console.error("Approval check error:", error);
           setIsApproved(false);
         } else {
-          setIsApproved(data?.is_approved ?? false);
+          const approved = data?.is_approved ?? false;
+          const expiresAt = (data as any)?.trial_expires_at as string | null;
+          setTrialExpiresAt(expiresAt);
+
+          // If approved and trial has an expiry date, check if expired
+          if (approved && expiresAt) {
+            const expired = new Date(expiresAt) < new Date();
+            setTrialExpired(expired);
+            setIsApproved(!expired);
+          } else {
+            // null trial_expires_at = unlimited (admin extended)
+            setIsApproved(approved);
+            setTrialExpired(false);
+          }
         }
         setLoading(false);
       });
   }, [user]);
 
-  return { isApproved, loading };
+  return { isApproved, loading, trialExpired, trialExpiresAt };
 }

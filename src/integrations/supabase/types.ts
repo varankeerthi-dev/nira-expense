@@ -119,6 +119,7 @@ export type Database = {
           last_device_id: string | null
           nickname: string | null
           preferred_currency: string
+          trial_expires_at: string | null
           updated_at: string
           user_id: string
         }
@@ -133,6 +134,7 @@ export type Database = {
           last_device_id?: string | null
           nickname?: string | null
           preferred_currency?: string
+          trial_expires_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -147,6 +149,7 @@ export type Database = {
           last_device_id?: string | null
           nickname?: string | null
           preferred_currency?: string
+          trial_expires_at?: string | null
           updated_at?: string
           user_id?: string
         }

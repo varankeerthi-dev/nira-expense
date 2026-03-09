@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Users, ShieldCheck, Activity, UserPlus, Check, X } from "lucide-react";
+import { Users, ShieldCheck, Activity, UserPlus, Check, X, CalendarPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useIsNative } from "@/hooks/use-platform";
@@ -20,6 +20,17 @@ interface ProfileRow {
   avatar_url: string | null;
   created_at: string;
   is_approved: boolean;
+  trial_expires_at: string | null;
+}
+
+function getTrialStatus(p: ProfileRow): { label: string; color: string } {
+  if (!p.is_approved) return { label: "Revoked", color: "bg-destructive/15 text-destructive" };
+  if (!p.trial_expires_at) return { label: "Unlimited", color: "bg-green-500/15 text-green-600" };
+  const expires = new Date(p.trial_expires_at);
+  if (expires < new Date()) return { label: "Expired", color: "bg-destructive/15 text-destructive" };
+  const daysLeft = Math.ceil((expires.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (daysLeft <= 7) return { label: `${daysLeft}d left`, color: "bg-amber-500/15 text-amber-600" };
+  return { label: `${daysLeft}d left`, color: "bg-green-500/15 text-green-600" };
 }
 
 export default function AdminDashboard() {
@@ -31,10 +42,10 @@ export default function AdminDashboard() {
   const fetchProfiles = () => {
     supabase
       .from("profiles")
-      .select("user_id, display_name, email, avatar_url, created_at, is_approved")
+      .select("user_id, display_name, email, avatar_url, created_at, is_approved, trial_expires_at")
       .order("created_at", { ascending: false })
       .then(({ data }) => {
-        setProfiles(data ?? []);
+        setProfiles((data as unknown as ProfileRow[]) ?? []);
         setLoading(false);
       });
   };
@@ -58,6 +69,21 @@ export default function AdminDashboard() {
     fetchProfiles();
   };
 
+  const handleExtendTrial = async (userId: string, months: number) => {
+    const newExpiry = months === 0 ? null : new Date(Date.now() + months * 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { error } = await supabase
+      .from("profiles")
+      .update({ trial_expires_at: newExpiry, is_approved: true } as any)
+      .eq("user_id", userId);
+
+    if (error) {
+      toast.error("Failed to extend trial");
+      return;
+    }
+    toast.success(months === 0 ? "Unlimited access granted" : `Trial extended by ${months} months`);
+    fetchProfiles();
+  };
+
   if (isNative) return <Navigate to="/" replace />;
 
   if (adminLoading || loading) {
@@ -72,13 +98,21 @@ export default function AdminDashboard() {
 
   const today = new Date().toISOString().slice(0, 10);
   const newToday = profiles.filter((p) => p.created_at.slice(0, 10) === today).length;
-  const approvedCount = profiles.filter((p) => p.is_approved).length;
-  const pendingCount = profiles.filter((p) => !p.is_approved).length;
+  const activeCount = profiles.filter((p) => {
+    if (!p.is_approved) return false;
+    if (!p.trial_expires_at) return true;
+    return new Date(p.trial_expires_at) >= new Date();
+  }).length;
+  const expiredCount = profiles.filter((p) => {
+    if (!p.is_approved) return true;
+    if (p.trial_expires_at && new Date(p.trial_expires_at) < new Date()) return true;
+    return false;
+  }).length;
 
   const stats = [
     { label: "Total Users", value: profiles.length, icon: Users, color: "text-primary" },
-    { label: "Approved", value: approvedCount, icon: ShieldCheck, color: "text-green-500" },
-    { label: "Pending", value: pendingCount, icon: Activity, color: "text-amber-500" },
+    { label: "Active", value: activeCount, icon: ShieldCheck, color: "text-green-500" },
+    { label: "Expired/Revoked", value: expiredCount, icon: Activity, color: "text-amber-500" },
     { label: "New Today", value: newToday, icon: UserPlus, color: "text-blue-500" },
   ];
 
@@ -125,72 +159,81 @@ export default function AdminDashboard() {
               <TableHeader>
                 <TableRow>
                   <TableHead>User</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Trial</TableHead>
                   <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {profiles.map((p) => (
-                  <TableRow key={p.user_id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        {p.avatar_url ? (
-                          <img
-                            src={p.avatar_url}
-                            alt=""
-                            className="h-7 w-7 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="h-7 w-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
-                            {(p.display_name || p.email || "?")[0].toUpperCase()}
+                {profiles.map((p) => {
+                  const trial = getTrialStatus(p);
+                  return (
+                    <TableRow key={p.user_id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {p.avatar_url ? (
+                            <img
+                              src={p.avatar_url}
+                              alt=""
+                              className="h-7 w-7 rounded-full object-cover"
+                            />
+                          ) : (
+                            <div className="h-7 w-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
+                              {(p.display_name || p.email || "?")[0].toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate max-w-[120px]">
+                              {p.display_name || "—"}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate max-w-[140px]">
+                              {p.email || "—"}
+                            </p>
                           </div>
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate max-w-[120px]">
-                            {p.display_name || "—"}
-                          </p>
-                          <p className="text-xs text-muted-foreground truncate max-w-[140px]">
-                            {p.email || "—"}
-                          </p>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {p.is_approved ? (
-                        <Badge variant="default" className="bg-green-500/15 text-green-600 border-0 text-xs">
-                          Approved
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className={`${trial.color} border-0 text-xs`}>
+                          {trial.label}
                         </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="bg-amber-500/15 text-amber-600 border-0 text-xs">
-                          Pending
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {p.is_approved ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-8 text-destructive hover:text-destructive"
-                          onClick={() => handleApproval(p.user_id, false)}
-                        >
-                          <X className="h-4 w-4 mr-1" />
-                          Revoke
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-8 text-green-600 hover:text-green-600"
-                          onClick={() => handleApproval(p.user_id, true)}
-                        >
-                          <Check className="h-4 w-4 mr-1" />
-                          Approve
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 text-xs px-2"
+                            title="Extend 3 months"
+                            onClick={() => handleExtendTrial(p.user_id, 3)}
+                          >
+                            <CalendarPlus className="h-3.5 w-3.5 mr-1" />
+                            +3m
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 text-xs px-2"
+                            title="Grant unlimited access"
+                            onClick={() => handleExtendTrial(p.user_id, 0)}
+                          >
+                            <Check className="h-3.5 w-3.5 mr-1" />
+                            ∞
+                          </Button>
+                          {p.is_approved && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-xs px-2 text-destructive hover:text-destructive"
+                              onClick={() => handleApproval(p.user_id, false)}
+                            >
+                              <X className="h-3.5 w-3.5 mr-1" />
+                              Revoke
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
                 {profiles.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
