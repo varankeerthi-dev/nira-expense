@@ -144,7 +144,15 @@ export function GetchaTab() {
     (t) => t.lent_status !== "sponsored" && t.lent_status !== "received"
   );
   const completedTransactions = transactions.filter(
-    (t) => t.lent_status === "sponsored" || t.lent_status === "received"
+    (t) => {
+      if (t.lent_status !== "sponsored" && t.lent_status !== "received") return false;
+      // Hide if updated more than 3 days ago
+      if ((t as any).updated_at) {
+        const daysSinceUpdate = (new Date().getTime() - new Date((t as any).updated_at).getTime()) / (1000 * 3600 * 24);
+        if (daysSinceUpdate > 3) return false;
+      }
+      return true;
+    }
   );
 
   if (transactions.length === 0) {
