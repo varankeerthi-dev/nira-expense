@@ -26,6 +26,7 @@ export default function TransactionHistory() {
   const isPreview = !user;
   const [tab, setTab] = useState<"expense" | "income">("expense");
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const monthLabel = format(currentMonth, "MMMM yyyy");
   const [searchParams, setSearchParams] = useSearchParams();
   const projectFilter = searchParams.get("project");
