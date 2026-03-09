@@ -31,26 +31,18 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Detect if running in a native (Capacitor) app or outside Lovable preview domains
-  const isStandaloneApp = () => {
-    if (Capacitor.isNativePlatform()) return true;
-    const hostname = window.location.hostname;
-    return (
-      !hostname.includes("lovable.app") &&
-      !hostname.includes("lovableproject.com") &&
-      !hostname.includes("localhost")
-    );
-  };
-
   const handleOAuthSignIn = async (provider: "google" | "apple") => {
     setOauthLoading(provider);
     try {
-      if (isStandaloneApp()) {
-        // Bypass auth-bridge for standalone APK
+      if (isNativePlatform()) {
+        // Native Capacitor app: use direct Supabase OAuth
+        // Redirect back to the live server URL which the native app loads
+        const redirectUrl = window.location.origin + "/oauth-callback";
+        
         const { data, error } = await supabase.auth.signInWithOAuth({
           provider,
           options: {
-            redirectTo: window.location.origin,
+            redirectTo: redirectUrl,
             skipBrowserRedirect: true,
           },
         });
@@ -61,12 +53,13 @@ export default function Login() {
           return;
         }
 
-        // Redirect manually to OAuth provider
+        // Open the OAuth URL in the system browser
         if (data?.url) {
-          window.location.href = data.url;
+          // On native, open in system browser which will redirect back to the app
+          window.open(data.url, "_blank");
         }
       } else {
-        // Use Lovable auth-bridge for web preview
+        // Web: use Lovable auth-bridge
         const { error } = await lovable.auth.signInWithOAuth(provider, {
           redirect_uri: window.location.origin,
         });
