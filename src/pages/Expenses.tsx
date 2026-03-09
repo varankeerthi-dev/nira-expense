@@ -363,9 +363,23 @@ export default function Expenses() {
 
         {/* Category / Source */}
         <div>
-          <label className="text-xs font-medium text-muted-foreground">
-            {activeTab === "expense" ? "Category" : "Source"}
-          </label>
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-medium text-muted-foreground">
+              {activeTab === "expense" ? "Category" : "Source"}
+            </label>
+            {activeTab === "expense" && selectedProjectData?.partnerRelationship && (
+              <button
+                onClick={() => {
+                  const rel = selectedProjectData.partnerRelationship;
+                  setCategory(`given-${rel}`);
+                  setTitle(`Given to ${rel?.charAt(0).toUpperCase()}${rel?.slice(1)}`);
+                }}
+                className="text-[10px] font-medium text-primary hover:underline"
+              >
+                💕 Given to {selectedProjectData.partnerRelationship?.charAt(0).toUpperCase()}{selectedProjectData.partnerRelationship?.slice(1)}
+              </button>
+            )}
+          </div>
           <Select value={category} onValueChange={setCategory}>
             <SelectTrigger className="mt-1 rounded-xl h-10">
               <SelectValue placeholder={activeTab === "expense" ? "Select category" : "Select source"} />
