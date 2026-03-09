@@ -51,7 +51,7 @@ function ProtectedRoutes() {
   }
 
   if (!isPreview && !user) return <Navigate to="/login" replace />;
-  if (!isPreview && !isApproved) return <PendingApproval />;
+  if (!isPreview && (!isApproved || trialExpired)) return <PendingApproval trialExpired={trialExpired} />;
 
   return (
     <>
