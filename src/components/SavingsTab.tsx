@@ -383,7 +383,7 @@ export function SavingsTab() {
           </DialogHeader>
           <div className="space-y-5 pt-2">
             <div>
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Month / Title</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Label</label>
               <Input
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
