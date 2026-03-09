@@ -91,7 +91,7 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
             onClick={handleCreate}
             disabled={saving}
           >
-            {saving ? "Creating..." : "Create Project"}
+            {saving ? "Creating..." : "Create Account"}
           </Button>
         </div>
       </DialogContent>

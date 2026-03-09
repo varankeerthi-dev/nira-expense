@@ -359,39 +359,22 @@ export default function Home() {
           transition={{ delay: 0.5 }}
           className="glass-card rounded-2xl p-4"
         >
-          <h3 className="font-semibold text-sm mb-4">
+          <h3 className="font-semibold text-sm mb-4" style={{ color: "#032c2c" }}>
             {dashboardView === "expense" ? "By Category" : "By Source"}
           </h3>
-          <div className="flex items-center gap-4">
-            <div className="w-28 h-28">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={dashboardView === "expense" ? categoryData : incomeSourceData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={30}
-                    outerRadius={50}
-                    dataKey="value"
-                    strokeWidth={2}
-                    stroke="hsl(0, 0%, 100%)"
-                  >
-                    {(dashboardView === "expense" ? categoryData : incomeSourceData).map((entry, i) => (
-                      <Cell key={i} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex-1 space-y-2">
-              {(dashboardView === "expense" ? categoryData : incomeSourceData).map((cat) => (
-                <div key={cat.name} className="flex items-center gap-2">
+          <div className="space-y-3">
+            {(dashboardView === "expense" ? categoryData : incomeSourceData).map((cat) => (
+              <div key={cat.name} className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
                   <div className="h-2.5 w-2.5 rounded-full" style={{ background: cat.color }} />
-                  <span className="text-xs flex-1">{cat.name}</span>
-                  <span className="text-xs font-semibold">{cat.value}%</span>
+                  <span className="text-sm font-medium">{cat.name}</span>
                 </div>
-              ))}
-            </div>
+                <span className="text-sm font-bold">{formatINR(cat.amount)}</span>
+              </div>
+            ))}
+            {(dashboardView === "expense" ? categoryData : incomeSourceData).length === 0 && (
+              <p className="text-sm text-muted-foreground py-2 text-center">No data available</p>
+            )}
           </div>
         </motion.div>
       </div>
