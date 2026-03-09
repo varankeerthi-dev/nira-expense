@@ -183,7 +183,7 @@ export default function Home() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{txn.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {txn.project_name || "Personal"} · {format(new Date(txn.date), "MMM d")}
+                    {txn.project_name || "Personal"} · {format(new Date(txn.date), "dd-MM-yy")}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-0.5">
