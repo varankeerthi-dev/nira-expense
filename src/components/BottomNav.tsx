@@ -58,7 +58,8 @@ export function BottomNav() {
         <div className="flex flex-col items-center -mt-5">
           <button
             onClick={() => navigate("/expenses")}
-            className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-95 transition-transform"
+            className="flex items-center justify-center h-14 w-14 rounded-full text-white shadow-lg shadow-primary/30 active:scale-95 transition-transform"
+            style={{ backgroundColor: "#032c2c" }}
           >
             <Plus className="h-7 w-7" strokeWidth={2.5} />
           </button>

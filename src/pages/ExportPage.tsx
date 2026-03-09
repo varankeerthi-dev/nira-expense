@@ -55,7 +55,7 @@ function generatePdf(
   doc.setFont("helvetica", "normal");
   doc.text(`Expense Report - ${monthLabel}`, 14, 22);
   doc.setFontSize(8);
-  doc.text(`Generated: ${format(new Date(), "dd MMM yyyy, hh:mm a")} | Currency: ${currencyCode}`, pageWidth - 14, 22, { align: "right" });
+  doc.text(`Generated: ${format(new Date(), "dd-MM-yy, hh:mm a")} | Currency: ${currencyCode}`, pageWidth - 14, 22, { align: "right" });
 
   const getHeaders = () => selectedFields.map((f) => AVAILABLE_FIELDS.find((af) => af.key === f)?.label || f);
 
