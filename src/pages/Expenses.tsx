@@ -39,6 +39,9 @@ const incomeSources = [
   { value: "investment", label: "📈 Investment" },
   { value: "business", label: "🚀 Business" },
   { value: "gift", label: "🎁 Gift" },
+  { value: "appa-pappa", label: "👨‍👦 Appa/Pappa's love" },
+  { value: "ma-amma", label: "👩‍👦 Ma/Amma's love" },
+  { value: "sister", label: "👧 Sister given" },
   { value: "refund", label: "🔄 Refund" },
   { value: "other", label: "📋 Other" },
 ];
