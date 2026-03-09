@@ -76,10 +76,7 @@ export default function CalendarView() {
   }, [currentMonth]);
 
   const compactAmount = (n: number) => {
-    if (n >= 100000) return `${(n / 100000).toFixed(0)}L`;
-    if (n >= 1000) return `${(n / 1000).toFixed(0)}k`;
-    if (n >= 100) return `${Math.round(n)}`;
-    return `${n}`;
+    return `${Math.round(n)}`;
   };
 
   return (
@@ -115,16 +112,16 @@ export default function CalendarView() {
       {/* Calendar Grid — Top Half */}
       <div className="shrink-0">
         {/* Weekday headers */}
-        <div className="grid grid-cols-7 gap-px mb-1">
+        <div className="grid grid-cols-7 border-l border-t border-border bg-muted/10 mb-0">
           {WEEKDAYS.map((d) => (
-            <div key={d} className="text-center text-[10px] font-semibold text-muted-foreground py-0.5">
+            <div key={d} className="text-center text-[10px] font-semibold text-muted-foreground py-1 border-r border-b border-border">
               {d}
             </div>
           ))}
         </div>
 
         {/* Date cells */}
-        <div className="grid grid-cols-7 gap-px">
+        <div className="grid grid-cols-7 border-l border-border bg-card">
           {calendarDays.map((day) => {
             const key = format(day, "yyyy-MM-dd");
             const totals = dayTotals[key];
@@ -136,26 +133,26 @@ export default function CalendarView() {
               <button
                 key={key}
                 onClick={() => setSelectedDate(day)}
-                className={`flex flex-col items-center justify-start rounded-lg py-1 px-0.5 min-h-[52px] transition-all ${
-                  !inMonth ? "opacity-30" : ""
-                } ${selected ? "bg-primary/15 ring-1 ring-primary" : "hover:bg-secondary"}`}
+                className={`flex flex-col items-center justify-start py-1 px-0.5 min-h-[60px] border-r border-b border-border transition-all ${
+                  !inMonth ? "bg-muted/20 opacity-40" : ""
+                } ${selected ? "bg-primary/10 ring-1 ring-inset ring-primary z-10" : "hover:bg-secondary"}`}
               >
                 <span
-                  className={`text-[11px] font-semibold leading-none ${
+                  className={`text-[11px] font-semibold leading-none mb-1 ${
                     today ? "bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center" : ""
-                  } ${selected && !today ? "text-primary" : ""}`}
+                  } ${selected && !today ? "text-primary" : "text-foreground"}`}
                 >
                   {format(day, "d")}
                 </span>
                 {totals && inMonth && (
-                  <div className="flex flex-col items-center mt-0.5 gap-0">
+                  <div className="flex flex-col items-center w-full gap-0.5 px-0.5">
                     {totals.expense > 0 && (
-                      <span className="text-[8px] font-bold leading-tight" style={{ color: "hsl(var(--destructive))" }}>
+                      <span className="text-[9px] font-bold leading-none w-full text-center truncate" style={{ color: "hsl(var(--destructive))" }}>
                         -{compactAmount(totals.expense)}
                       </span>
                     )}
                     {totals.income > 0 && (
-                      <span className="text-[8px] font-bold leading-tight" style={{ color: "hsl(var(--success))" }}>
+                      <span className="text-[9px] font-bold leading-none w-full text-center truncate" style={{ color: "hsl(var(--success))" }}>
                         +{compactAmount(totals.income)}
                       </span>
                     )}
