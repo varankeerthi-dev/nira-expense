@@ -126,6 +126,20 @@ export default function SettingsPage() {
 
   return (
     <div className="px-4 pt-12 space-y-6 pb-4">
+      {/* Hidden file input for local backup import */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        className="hidden"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          setImporting(true);
+          try { await importBackup(file); } catch (err: any) { toast.error(err.message); }
+          finally { setImporting(false); e.target.value = ""; }
+        }}
+      />
       <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
 
       {/* User Card */}
