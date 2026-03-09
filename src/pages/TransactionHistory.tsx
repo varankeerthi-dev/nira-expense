@@ -41,11 +41,18 @@ export default function TransactionHistory() {
 
   useEffect(() => {
     if (!user) return;
-    // Fetch savings for this month
+    // Fetch savings transactions for this month (category = "savings")
+    const y = currentMonth.getFullYear();
+    const m = currentMonth.getMonth();
+    const startDate = new Date(y, m, 1).toISOString().slice(0, 10);
+    const endDate = new Date(y, m + 1, 0).toISOString().slice(0, 10);
     supabase
-      .from("user_savings")
+      .from("transactions")
       .select("amount")
-      .eq("month", monthLabel)
+      .eq("user_id", user.id)
+      .eq("category", "savings")
+      .gte("date", startDate)
+      .lte("date", endDate)
       .then(({ data }) => {
         if (data) setSavingsTotal(data.reduce((s, r) => s + Number(r.amount), 0));
       });
