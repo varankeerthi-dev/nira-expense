@@ -1,15 +1,15 @@
-import { Home, Receipt, StickyNote, Plus, MessageSquare } from "lucide-react";
+import { Home, IndianRupee, HandCoins, Plus, MessageSquare } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 const leftNav = [
   { to: "/", icon: Home, label: "Home" },
-  { to: "/notes", icon: StickyNote, label: "Notes" },
+  { to: "/transactions", icon: IndianRupee, label: "Transactions" },
 ];
 
 const rightNav = [
-  { to: "/transactions", icon: Receipt, label: "History" },
   { to: "/sms", icon: MessageSquare, label: "SMS" },
+  { to: "/notes", icon: HandCoins, label: "That money?" },
 ];
 
 export function BottomNav() {
