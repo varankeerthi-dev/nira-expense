@@ -56,6 +56,23 @@ export default function SettingsPage() {
       ],
     },
     {
+      title: "Groups & Expense Accounts",
+      items: [
+        ...projects.map((p) => ({
+          icon: Users,
+          label: `${p.emoji} ${p.name}`,
+          desc: "Members, invite link, roles",
+          action: () => navigate(`/project/${p.id}/members`),
+        })),
+        ...(projects.length === 0
+          ? [{ icon: Users, label: "No projects yet", desc: "Create a project first", action: () => navigate("/") }]
+          : []),
+        ...(!isNative && isAdmin
+          ? [{ icon: ShieldCheck, label: "Admin Dashboard", desc: "Manage users & approvals", action: () => navigate("/admin") }]
+          : []),
+      ],
+    },
+    {
       title: "Data",
       items: [
         {
@@ -92,24 +109,6 @@ export default function SettingsPage() {
           loading: importing,
         },
         { icon: FileText, label: "Export as PDF", desc: "Download expense reports", action: () => navigate("/export") },
-      ],
-    },
-    {
-      title: "Groups & Expense Accounts",
-      items: [
-        ...projects.map((p) => ({
-          icon: Users,
-          label: `${p.emoji} ${p.name}`,
-          desc: "Members, invite link, roles",
-          action: () => navigate(`/project/${p.id}/members`),
-        })),
-        ...(projects.length === 0
-          ? [{ icon: Users, label: "No projects yet", desc: "Create a project first", action: () => navigate("/") }]
-          : []),
-        // Admin dashboard link — web only, admin only
-        ...(!isNative && isAdmin
-          ? [{ icon: ShieldCheck, label: "Admin Dashboard", desc: "Manage users & approvals", action: () => navigate("/admin") }]
-          : []),
       ],
     },
     {
