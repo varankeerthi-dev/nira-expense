@@ -394,15 +394,15 @@ export default function ExportPage() {
         <div className="grid grid-cols-3 gap-3 text-center">
           <div>
             <p className="text-xs text-muted-foreground">Expenses</p>
-            <p className="text-sm font-bold text-destructive">{formatAmount(totalExp)}</p>
+            <p className="text-sm font-bold text-destructive tabular-nums tracking-normal">{formatAmount(totalExp)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Income</p>
-            <p className="text-sm font-bold text-primary">{formatAmount(totalInc)}</p>
+            <p className="text-sm font-bold text-primary tabular-nums tracking-normal">{formatAmount(totalInc)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Net</p>
-            <p className="text-sm font-bold">{formatAmount(totalInc - totalExp)}</p>
+            <p className="text-sm font-bold tabular-nums tracking-normal">{formatAmount(totalInc - totalExp)}</p>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
