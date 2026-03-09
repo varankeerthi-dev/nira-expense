@@ -191,7 +191,7 @@ export function GetchaTab() {
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{txn.title}</p>
                 <p className="text-[10px] text-muted-foreground">
-                  {txn.date} · {catLabel} · {txn.payment_method?.toUpperCase()}
+                  {new Date(txn.date).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '-')} · {catLabel} · {txn.payment_method?.toUpperCase()}
                 </p>
               </div>
               <div className="text-right shrink-0 ml-3">
