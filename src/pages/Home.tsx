@@ -246,10 +246,9 @@ export default function Home() {
           <button
             onClick={() => setDashboardView("expense")}
             className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              dashboardView === "expense"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground"
+              dashboardView === "expense" ? "shadow-sm" : "text-muted-foreground"
             }`}
+            style={dashboardView === "expense" ? { backgroundColor: "#032c2c", color: "white" } : {}}
           >
             <TrendingDown className="h-4 w-4" />
             Expenses
@@ -257,10 +256,9 @@ export default function Home() {
           <button
             onClick={() => setDashboardView("income")}
             className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              dashboardView === "income"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground"
+              dashboardView === "income" ? "shadow-sm" : "text-muted-foreground"
             }`}
+            style={dashboardView === "income" ? { backgroundColor: "#032c2c", color: "white" } : {}}
           >
             <TrendingUp className="h-4 w-4" />
             Income
