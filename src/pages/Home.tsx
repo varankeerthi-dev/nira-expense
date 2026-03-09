@@ -239,7 +239,7 @@ export default function Home() {
 
       {/* Dashboard Section */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Dashboard</h2>
+        <h2 className="text-lg font-semibold" style={{ color: "#032c2c" }}>Dashboard</h2>
 
         {/* Dashboard Tab Switcher */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
