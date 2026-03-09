@@ -60,6 +60,9 @@ export default function Home() {
     };
   }, [allTransactions]);
 
+  // Compute category/source breakdown
+  const categoryColors = ["hsl(162, 63%, 41%)", "hsl(38, 92%, 50%)", "hsl(200, 63%, 45%)", "hsl(262, 63%, 55%)", "hsl(220, 10%, 46%)"];
+
   // Category breakdown for selected month bar
   const monthCategoryBreakdown = useMemo(() => {
     if (!selectedMonth) return [];
@@ -77,8 +80,6 @@ export default function Home() {
       .map(([name, amount], i) => ({ name, amount, color: categoryColors[i % categoryColors.length] }));
   }, [selectedMonth, allTransactions, dashboardView]);
 
-  // Compute category/source breakdown
-  const categoryColors = ["hsl(162, 63%, 41%)", "hsl(38, 92%, 50%)", "hsl(200, 63%, 45%)", "hsl(262, 63%, 55%)", "hsl(220, 10%, 46%)"];
   const categoryData = useMemo(() => {
     const totals: Record<string, number> = {};
     expenses.forEach((e) => { const c = e.category || "Other"; totals[c] = (totals[c] || 0) + e.amount; });
