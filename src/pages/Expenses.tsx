@@ -6,7 +6,7 @@ import { CreateProjectDialog } from "@/components/CreateProjectDialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -117,6 +117,7 @@ export default function Expenses() {
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash" | "savings">("upi");
   const [spendReason, setSpendReason] = useState<string | null>(null);
   const [showExtras, setShowExtras] = useState(false);
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [category, setCategory] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -381,16 +382,37 @@ export default function Expenses() {
               </button>
             )}
           </div>
-          <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger className="mt-1 rounded-xl h-10">
-              <SelectValue placeholder={activeTab === "expense" ? "Select category" : "Select source"} />
-            </SelectTrigger>
-            <SelectContent>
-              {categories.map((cat) => (
-                <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <button
+            onClick={() => setCategoryPickerOpen(true)}
+            className="mt-1 w-full h-10 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm"
+          >
+            <span className={category ? "text-foreground" : "text-muted-foreground"}>
+              {category ? categories.find(c => c.value === category)?.label || category : (activeTab === "expense" ? "Select category" : "Select source")}
+            </span>
+            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          </button>
+          <Dialog open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
+            <DialogContent className="w-[90vw] max-w-md rounded-2xl p-5 max-h-[70vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{activeTab === "expense" ? "Select Category" : "Select Source"}</DialogTitle>
+              </DialogHeader>
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.value}
+                    onClick={() => { setCategory(cat.value); setCategoryPickerOpen(false); }}
+                    className={`p-3 rounded-xl border text-left text-sm font-medium transition-all ${
+                      category === cat.value
+                        ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                        : "border-border bg-card hover:border-primary/40"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </DialogContent>
+          </Dialog>
           {!showNewCategory ? (
             <button
               onClick={() => setShowNewCategory(true)}
