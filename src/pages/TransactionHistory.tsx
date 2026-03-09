@@ -174,6 +174,42 @@ export default function TransactionHistory() {
         </button>
       </div>
 
+      {/* Expense Account Filter */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
+        <button
+          onClick={() => { setSelectedAccountId(null); setSearchParams({}); }}
+          className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+            !selectedAccountId && !projectFilter
+              ? "bg-primary text-primary-foreground border-primary"
+              : "bg-card border-border text-muted-foreground hover:border-primary/40"
+          }`}
+        >
+          All
+        </button>
+        {dbProjects.map((p) => (
+          <button
+            key={p.id}
+            onClick={() => {
+              const newId = (selectedAccountId === p.id && !projectFilter) ? null : p.id;
+              setSelectedAccountId(newId);
+              if (newId) {
+                setSearchParams({ project: newId });
+              } else {
+                setSearchParams({});
+              }
+            }}
+            className={`flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+              (selectedAccountId === p.id || projectFilter === p.id)
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-card border-border text-muted-foreground hover:border-primary/40"
+            }`}
+          >
+            <span>{p.emoji}</span>
+            <span className="truncate max-w-[80px]">{p.name}</span>
+          </button>
+        ))}
+      </div>
+
       {/* 5 Summary Cards */}
       <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
         {summaryCards.map((card) => {
