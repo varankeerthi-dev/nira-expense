@@ -41,19 +41,24 @@ export default function TransactionHistory() {
 
   useEffect(() => {
     if (!user) return;
-    // Fetch savings for this month
-    supabase
-      .from("user_savings")
-      .select("amount")
-      .eq("month", monthLabel)
-      .then(({ data }) => {
-        if (data) setSavingsTotal(data.reduce((s, r) => s + Number(r.amount), 0));
-      });
-    // Fetch lent (you owe = others owe you, i owe = you owe others)
     const y = currentMonth.getFullYear();
     const m = currentMonth.getMonth();
     const startDate = new Date(y, m, 1).toISOString().slice(0, 10);
     const endDate = new Date(y, m + 1, 0).toISOString().slice(0, 10);
+
+    // Fetch savings transactions for this month (category = "savings")
+    supabase
+      .from("transactions")
+      .select("amount")
+      .eq("user_id", user.id)
+      .eq("category", "savings")
+      .gte("date", startDate)
+      .lte("date", endDate)
+      .then(({ data }) => {
+        if (data) setSavingsTotal(data.reduce((s, r) => s + Number(r.amount), 0));
+      });
+
+    // Fetch lent amounts
     supabase
       .from("transactions")
       .select("amount, category, lent_status")
@@ -64,6 +69,7 @@ export default function TransactionHistory() {
       .then(({ data }) => {
         if (data) setYouOweTotal(data.reduce((s, r) => s + Number(r.amount), 0));
       });
+
     supabase
       .from("user_emis")
       .select("amount")
@@ -71,7 +77,7 @@ export default function TransactionHistory() {
       .then(({ data }) => {
         if (data) setIOweTotal(data.reduce((s, r) => s + Number(r.amount), 0));
       });
-  }, [user, currentMonth, monthLabel]);
+  }, [user, currentMonth]);
 
   const filteredProject = dbProjects.find((p) => p.id === projectFilter);
 
