@@ -113,7 +113,12 @@ export default function Notes() {
         </>
       )}
 
-      {activeTab === "getcha" && <GetchaTab />}
+      {activeTab === "getcha" && (
+        <>
+          <GetchaTab />
+          <p className="text-center text-[10px] text-muted-foreground pt-2 pb-1">Get that money you are owed 💪</p>
+        </>
+      )}
       {activeTab === "iowe" && <IOweTab />}
     </div>
   );
