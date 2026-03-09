@@ -200,7 +200,7 @@ export default function Home() {
                   {categoryIcons[txn.category?.toLowerCase() || "other"] || "📋"}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">{txn.title}</p>
+                  <p className="font-medium text-sm truncate capitalize">{txn.title?.toLowerCase()}</p>
                   <p className="text-xs text-muted-foreground">
                     {txn.project_name || "Personal"} · {format(new Date(txn.date), "dd-MM-yy")}
                   </p>
