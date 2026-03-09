@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { Plus, X, UserPlus } from "lucide-react";
 
 const emojiOptions = ["📁", "🏢", "👨‍👩‍👧‍👦", "💼", "🧑", "🏠", "🎓", "✈️", "🎉", "🛒", "💰", "🚗"];
+
+const relationshipSuggestions = ["Friend", "Husband", "Wife", "Colleague", "Random Meet", "Family", "Business Partner"];
 
 interface CreateProjectDialogProps {
   open: boolean;
@@ -19,6 +22,9 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("📁");
   const [saving, setSaving] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [relationship, setRelationship] = useState("");
+  const [showInvite, setShowInvite] = useState(false);
 
   const handleCreate = async () => {
     if (!user) {
@@ -26,7 +32,7 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
       return;
     }
     if (!name.trim()) {
-      toast.error("Project name is required");
+      toast.error("Account name is required");
       return;
     }
 
@@ -40,13 +46,33 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
 
       if (error) throw error;
 
-      toast.success("Project created!");
+      // If email provided, create an invite
+      if (inviteEmail.trim()) {
+        const { error: inviteError } = await supabase.from("project_invites").insert({
+          project_id: data.id,
+          invited_by: user.id,
+          invited_email: inviteEmail.trim().toLowerCase(),
+        });
+
+        if (inviteError) {
+          console.error("Invite error:", inviteError);
+          toast.error("Account created but invite failed");
+        } else {
+          toast.success(`Account created & invite sent to ${inviteEmail.trim()}!`);
+        }
+      } else {
+        toast.success("Expense Account created!");
+      }
+
       onCreated?.(data);
       setName("");
       setEmoji("📁");
+      setInviteEmail("");
+      setRelationship("");
+      setShowInvite(false);
       onOpenChange(false);
     } catch (err: any) {
-      toast.error(err.message || "Failed to create project");
+      toast.error(err.message || "Failed to create account");
     } finally {
       setSaving(false);
     }
@@ -86,6 +112,64 @@ export function CreateProjectDialog({ open, onOpenChange, onCreated }: CreatePro
               ))}
             </div>
           </div>
+
+          {/* Invite Member Section */}
+          {!showInvite ? (
+            <button
+              onClick={() => setShowInvite(true)}
+              className="flex items-center gap-1.5 text-xs text-primary font-medium w-full"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Add a member by email
+            </button>
+          ) : (
+            <div className="space-y-3 p-3 rounded-xl bg-secondary/50 border border-border">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground">Invite Member</p>
+                <button onClick={() => { setShowInvite(false); setInviteEmail(""); setRelationship(""); }}>
+                  <X className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-muted-foreground">Their Email</label>
+                <Input
+                  type="email"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="friend@email.com"
+                  className="mt-1 rounded-xl h-9 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-muted-foreground">Relationship</label>
+                <Input
+                  value={relationship}
+                  onChange={(e) => setRelationship(e.target.value)}
+                  placeholder="e.g. Friend, Wife, Colleague"
+                  className="mt-1 rounded-xl h-9 text-sm"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {relationshipSuggestions.map((r) => (
+                    <button
+                      key={r}
+                      onClick={() => setRelationship(r)}
+                      className={`px-2 py-0.5 rounded-full text-[9px] font-semibold border transition-all ${
+                        relationship === r
+                          ? "border-primary bg-primary/15 text-primary"
+                          : "border-border bg-card text-muted-foreground hover:border-primary/40"
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-[9px] text-muted-foreground">
+                When they sign up / log in with this email, they'll automatically get access to this account.
+              </p>
+            </div>
+          )}
+
           <Button
             className="w-full rounded-xl h-11 font-semibold"
             onClick={handleCreate}
