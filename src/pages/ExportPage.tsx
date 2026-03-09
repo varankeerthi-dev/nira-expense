@@ -277,7 +277,7 @@ export default function ExportPage() {
 
   const handleShareNative = async () => {
     if (navigator.share) {
-      const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency);
+      const doc = generatePdf(currentMonth, filteredExpenses, filteredIncomes, selectedFields, formatAmount, currency, currencyInfo.locale);
       const blob = doc.output("blob");
       const file = new File([blob], `report-${format(currentMonth, "yyyy-MM")}.pdf`, { type: "application/pdf" });
       try {
