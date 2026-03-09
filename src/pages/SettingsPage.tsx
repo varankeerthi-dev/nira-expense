@@ -34,10 +34,14 @@ export default function SettingsPage() {
   const { data: latestBackup } = useLatestBackup();
   const { data: allBackups } = useBackups();
   const restoreBackup = useRestoreBackup();
+  const { downloadBackup, importBackup } = useLocalBackup();
   const [showRestoreDialog, setShowRestoreDialog] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { currency, setCurrency, currencyInfo } = useCurrency();
   const { projects } = useRealtimeProjects();
 
