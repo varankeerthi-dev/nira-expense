@@ -313,7 +313,7 @@ export function SavingsTab() {
               <Input
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
-                placeholder="e.g. October 2023"
+                placeholder="e.g. Emergency Fund, Gold Savings"
                 className="mt-1.5 h-11 rounded-xl"
               />
             </div>
