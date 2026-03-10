@@ -4,6 +4,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, Trend
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { Link, useSearchParams } from "react-router-dom";
 import { useState, useMemo, useEffect } from "react";
+import { EditTransactionDialog } from "@/components/EditTransactionDialog";
+import type { Transaction } from "@/hooks/use-realtime-transactions";
 import { format, addMonths, subMonths } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
