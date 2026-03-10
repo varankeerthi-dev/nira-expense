@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera, X } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { NiraLogo } from "@/components/NiraLogo";
 
 import { Link, useNavigate } from "react-router-dom";
@@ -132,15 +133,19 @@ export default function Home() {
         <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-primary-foreground/10 -translate-y-8 translate-x-8" />
         <div className="absolute bottom-0 left-0 w-24 h-24 rounded-full bg-primary-foreground/5 translate-y-6 -translate-x-6" />
         <p className="text-sm opacity-80 mb-1">Net Balance This Month</p>
-        <p className="text-3xl font-bold tracking-tight">{formatINR(netBalance)}</p>
+        {txnLoading ? (
+          <Skeleton className="h-9 w-40 bg-primary-foreground/20 rounded-lg" />
+        ) : (
+          <p className="text-3xl font-bold tracking-tight">{formatINR(netBalance)}</p>
+        )}
         <div className="flex gap-4 mt-4">
           <div className="flex-1 bg-primary-foreground/15 rounded-xl p-3">
             <p className="text-[10px] uppercase tracking-wider opacity-70">Income</p>
-            <p className="text-lg font-semibold">{formatINR(totalIncome)}</p>
+            {txnLoading ? <Skeleton className="h-6 w-20 bg-primary-foreground/20 rounded mt-1" /> : <p className="text-lg font-semibold">{formatINR(totalIncome)}</p>}
           </div>
           <div className="flex-1 bg-primary-foreground/15 rounded-xl p-3">
             <p className="text-[10px] uppercase tracking-wider opacity-70">Spent</p>
-            <p className="text-lg font-semibold">{formatINR(totalExpense)}</p>
+            {txnLoading ? <Skeleton className="h-6 w-20 bg-primary-foreground/20 rounded mt-1" /> : <p className="text-lg font-semibold">{formatINR(totalExpense)}</p>}
           </div>
         </div>
       </motion.div>
@@ -154,7 +159,16 @@ export default function Home() {
           </button>
         </div>
         <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
-          {projects.length > 0 ? (
+          {projLoading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="glass-card rounded-2xl p-4 min-w-[150px] flex-shrink-0 space-y-2">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <Skeleton className="h-4 w-24 rounded" />
+                <Skeleton className="h-3 w-16 rounded" />
+                <Skeleton className="h-5 w-20 rounded" />
+              </div>
+            ))
+          ) : projects.length > 0 ? (
             projects.map((project, i) => (
               <motion.div
                 key={project.id}
@@ -187,7 +201,18 @@ export default function Home() {
           </Link>
         </div>
         <div className="space-y-2">
-          {expenses.length > 0 ? (
+          {txnLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="glass-card rounded-xl p-3 flex items-center gap-3">
+                <Skeleton className="h-10 w-10 rounded-xl" />
+                <div className="flex-1 space-y-1.5">
+                  <Skeleton className="h-4 w-32 rounded" />
+                  <Skeleton className="h-3 w-24 rounded" />
+                </div>
+                <Skeleton className="h-4 w-16 rounded" />
+              </div>
+            ))
+          ) : expenses.length > 0 ? (
             expenses.slice(0, 4).map((txn, i) => (
               <motion.div
                 key={txn.id}
@@ -226,7 +251,18 @@ export default function Home() {
           </Link>
         </div>
         <div className="space-y-2">
-          {incomes.length > 0 ? (
+          {txnLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="glass-card rounded-xl p-3 flex items-center gap-3">
+                <Skeleton className="h-10 w-10 rounded-xl" />
+                <div className="flex-1 space-y-1.5">
+                  <Skeleton className="h-4 w-32 rounded" />
+                  <Skeleton className="h-3 w-24 rounded" />
+                </div>
+                <Skeleton className="h-4 w-16 rounded" />
+              </div>
+            ))
+          ) : incomes.length > 0 ? (
             incomes.slice(0, 4).map((txn, i) => (
               <motion.div
                 key={txn.id}

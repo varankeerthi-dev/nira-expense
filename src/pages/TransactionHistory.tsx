@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X, PiggyBank, HandCoins, Wallet } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { Link, useSearchParams } from "react-router-dom";
@@ -266,51 +267,75 @@ export default function TransactionHistory() {
       </div>
 
       {/* Grouped Transactions */}
-      {Object.entries(grouped).map(([date, txns]) => (
-        <div key={date}>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
-          <div className="space-y-2">
-            {txns.map((item: any, i: number) => {
-              const icon = categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰");
-              const projectName = item.project_name || "Personal";
-              const subText = `${projectName} · ${item.category || item.source || ""}`;
-              const addedBy = item.added_by || "You";
-
-              return (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.03 }}
-                  className="glass-card rounded-xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition-transform"
-                  onClick={() => setEditTransaction(item)}
-                >
-                  <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
-                    {icon}
+      {loading ? (
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, gi) => (
+            <div key={gi}>
+              <Skeleton className="h-3 w-20 rounded mb-2" />
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="glass-card rounded-xl p-3 flex items-center gap-3">
+                    <Skeleton className="h-10 w-10 rounded-xl" />
+                    <div className="flex-1 space-y-1.5">
+                      <Skeleton className="h-4 w-32 rounded" />
+                      <Skeleton className="h-3 w-24 rounded" />
+                    </div>
+                    <Skeleton className="h-4 w-16 rounded" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm truncate capitalize">{item.title?.toLowerCase()}</p>
-                    <p className="text-xs text-muted-foreground">{subText}</p>
-                  </div>
-                  <div className="flex flex-col items-end gap-0.5">
-                    <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
-                      {tab === "expense" ? "-" : "+"}{formatINR(item.amount)}
-                    </p>
-                    <p className="text-[9px] text-muted-foreground">{addedBy}</p>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      ) : (
+        <>
+          {Object.entries(grouped).map(([date, txns]) => (
+            <div key={date}>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
+              <div className="space-y-2">
+                {txns.map((item: any, i: number) => {
+                  const icon = categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰");
+                  const projectName = item.project_name || "Personal";
+                  const subText = `${projectName} · ${item.category || item.source || ""}`;
+                  const addedBy = item.added_by || "You";
 
-      {Object.keys(grouped).length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-muted-foreground text-sm">
-            No {tab === "expense" ? "expenses" : "income"} for {monthLabel}
-          </p>
-        </div>
+                  return (
+                    <motion.div
+                      key={item.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.03 }}
+                      className="glass-card rounded-xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition-transform"
+                      onClick={() => setEditTransaction(item)}
+                    >
+                      <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
+                        {icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm truncate capitalize">{item.title?.toLowerCase()}</p>
+                        <p className="text-xs text-muted-foreground">{subText}</p>
+                      </div>
+                      <div className="flex flex-col items-end gap-0.5">
+                        <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
+                          {tab === "expense" ? "-" : "+"}{formatINR(item.amount)}
+                        </p>
+                        <p className="text-[9px] text-muted-foreground">{addedBy}</p>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          {Object.keys(grouped).length === 0 && (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground text-sm">
+                No {tab === "expense" ? "expenses" : "income"} for {monthLabel}
+              </p>
+            </div>
+          )}
+        </>
       )}
       <EditTransactionDialog
         transaction={editTransaction}
