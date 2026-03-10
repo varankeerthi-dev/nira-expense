@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X, PiggyBank, HandCoins, Wallet } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { Link, useSearchParams } from "react-router-dom";
