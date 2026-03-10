@@ -312,6 +312,12 @@ export default function TransactionHistory() {
           </p>
         </div>
       )}
+      <EditTransactionDialog
+        transaction={editTransaction}
+        open={!!editTransaction}
+        onOpenChange={(open) => { if (!open) setEditTransaction(null); }}
+        onUpdated={refetch}
+      />
     </div>
   );
 }
