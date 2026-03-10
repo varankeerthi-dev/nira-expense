@@ -282,7 +282,8 @@ export default function TransactionHistory() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.03 }}
-                  className="glass-card rounded-xl p-3 flex items-center gap-3"
+                  className="glass-card rounded-xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition-transform"
+                  onClick={() => setEditTransaction(item)}
                 >
                   <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
                     {icon}
