@@ -4,6 +4,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, Trend
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { Link, useSearchParams } from "react-router-dom";
 import { useState, useMemo, useEffect } from "react";
+import { EditTransactionDialog } from "@/components/EditTransactionDialog";
+import type { Transaction } from "@/hooks/use-realtime-transactions";
 import { format, addMonths, subMonths } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -31,8 +33,9 @@ export default function TransactionHistory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const projectFilter = searchParams.get("project");
 
-  const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
+  const { expenses: dbExpenses, incomes: dbIncomes, loading, refetch } = useRealtimeTransactions(currentMonth);
   const { projects: dbProjects } = useRealtimeProjects();
+  const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
 
   // Summary data
   const [savingsTotal, setSavingsTotal] = useState(0);
@@ -279,7 +282,8 @@ export default function TransactionHistory() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.03 }}
-                  className="glass-card rounded-xl p-3 flex items-center gap-3"
+                  className="glass-card rounded-xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition-transform"
+                  onClick={() => setEditTransaction(item)}
                 >
                   <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
                     {icon}
@@ -308,6 +312,12 @@ export default function TransactionHistory() {
           </p>
         </div>
       )}
+      <EditTransactionDialog
+        transaction={editTransaction}
+        open={!!editTransaction}
+        onOpenChange={(open) => { if (!open) setEditTransaction(null); }}
+        onUpdated={refetch}
+      />
     </div>
   );
 }
