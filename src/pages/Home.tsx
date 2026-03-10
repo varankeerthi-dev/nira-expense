@@ -251,7 +251,18 @@ export default function Home() {
           </Link>
         </div>
         <div className="space-y-2">
-          {incomes.length > 0 ? (
+          {txnLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="glass-card rounded-xl p-3 flex items-center gap-3">
+                <Skeleton className="h-10 w-10 rounded-xl" />
+                <div className="flex-1 space-y-1.5">
+                  <Skeleton className="h-4 w-32 rounded" />
+                  <Skeleton className="h-3 w-24 rounded" />
+                </div>
+                <Skeleton className="h-4 w-16 rounded" />
+              </div>
+            ))
+          ) : incomes.length > 0 ? (
             incomes.slice(0, 4).map((txn, i) => (
               <motion.div
                 key={txn.id}
