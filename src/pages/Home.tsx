@@ -133,15 +133,19 @@ export default function Home() {
         <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-primary-foreground/10 -translate-y-8 translate-x-8" />
         <div className="absolute bottom-0 left-0 w-24 h-24 rounded-full bg-primary-foreground/5 translate-y-6 -translate-x-6" />
         <p className="text-sm opacity-80 mb-1">Net Balance This Month</p>
-        <p className="text-3xl font-bold tracking-tight">{formatINR(netBalance)}</p>
+        {txnLoading ? (
+          <Skeleton className="h-9 w-40 bg-primary-foreground/20 rounded-lg" />
+        ) : (
+          <p className="text-3xl font-bold tracking-tight">{formatINR(netBalance)}</p>
+        )}
         <div className="flex gap-4 mt-4">
           <div className="flex-1 bg-primary-foreground/15 rounded-xl p-3">
             <p className="text-[10px] uppercase tracking-wider opacity-70">Income</p>
-            <p className="text-lg font-semibold">{formatINR(totalIncome)}</p>
+            {txnLoading ? <Skeleton className="h-6 w-20 bg-primary-foreground/20 rounded mt-1" /> : <p className="text-lg font-semibold">{formatINR(totalIncome)}</p>}
           </div>
           <div className="flex-1 bg-primary-foreground/15 rounded-xl p-3">
             <p className="text-[10px] uppercase tracking-wider opacity-70">Spent</p>
-            <p className="text-lg font-semibold">{formatINR(totalExpense)}</p>
+            {txnLoading ? <Skeleton className="h-6 w-20 bg-primary-foreground/20 rounded mt-1" /> : <p className="text-lg font-semibold">{formatINR(totalExpense)}</p>}
           </div>
         </div>
       </motion.div>
