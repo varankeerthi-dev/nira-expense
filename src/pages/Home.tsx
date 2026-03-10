@@ -159,7 +159,16 @@ export default function Home() {
           </button>
         </div>
         <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
-          {projects.length > 0 ? (
+          {projLoading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="glass-card rounded-2xl p-4 min-w-[150px] flex-shrink-0 space-y-2">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <Skeleton className="h-4 w-24 rounded" />
+                <Skeleton className="h-3 w-16 rounded" />
+                <Skeleton className="h-5 w-20 rounded" />
+              </div>
+            ))
+          ) : projects.length > 0 ? (
             projects.map((project, i) => (
               <motion.div
                 key={project.id}
