@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera, X } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { NiraLogo } from "@/components/NiraLogo";
 
 import { Link, useNavigate } from "react-router-dom";
