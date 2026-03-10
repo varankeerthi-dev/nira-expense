@@ -33,8 +33,9 @@ export default function TransactionHistory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const projectFilter = searchParams.get("project");
 
-  const { expenses: dbExpenses, incomes: dbIncomes, loading } = useRealtimeTransactions(currentMonth);
+  const { expenses: dbExpenses, incomes: dbIncomes, loading, refetch } = useRealtimeTransactions(currentMonth);
   const { projects: dbProjects } = useRealtimeProjects();
+  const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
 
   // Summary data
   const [savingsTotal, setSavingsTotal] = useState(0);
