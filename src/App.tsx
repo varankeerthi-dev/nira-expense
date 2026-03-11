@@ -92,9 +92,12 @@ function AppRoutes() {
     );
   }
 
+  // Don't redirect away from reset-password even if user has a session (recovery token creates one)
+  const isRecoveryFlow = window.location.hash.includes("type=recovery") || window.location.pathname === "/reset-password";
+
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/login" element={user && !isRecoveryFlow ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/oauth-callback" element={<OAuthCallback />} />
       <Route path="/*" element={<ProtectedRoutes />} />
