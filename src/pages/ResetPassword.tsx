@@ -23,19 +23,36 @@ export default function ResetPassword() {
   const [success, setSuccess] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isRecovery, setIsRecovery] = useState(false);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    // Listen for PASSWORD_RECOVERY event
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+    // Check hash fragment first (Supabase appends #type=recovery&access_token=...)
+    const hash = window.location.hash;
+    if (hash && (hash.includes("type=recovery") || hash.includes("type=signup"))) {
+      setIsRecovery(true);
+    }
+
+    // Listen for PASSWORD_RECOVERY event from Supabase auth
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
         setIsRecovery(true);
       }
+      // If we have a session with recovery type, also allow it
+      if (session && event === "SIGNED_IN" && hash.includes("type=recovery")) {
+        setIsRecovery(true);
+      }
     });
-    // Also check hash fragment
-    if (window.location.hash.includes("type=recovery")) {
-      setIsRecovery(true);
-    }
-    return () => subscription.unsubscribe();
+
+    // Also try to exchange the token from hash — Supabase auto-detects recovery tokens
+    // Give it a moment to process
+    const timer = setTimeout(() => {
+      setChecking(false);
+    }, 2000);
+
+    return () => {
+      subscription.unsubscribe();
+      clearTimeout(timer);
+    };
   }, []);
 
   const handleReset = async () => {
@@ -50,7 +67,11 @@ export default function ResetPassword() {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) {
-        toast.error(error.message);
+        if (error.message.includes("same_password")) {
+          toast.error("New password must be different from your current password");
+        } else {
+          toast.error(error.message);
+        }
       } else {
         setSuccess(true);
         toast.success("Password updated!");
@@ -79,10 +100,27 @@ export default function ResetPassword() {
   const inputClass = (field: string) =>
     `w-full py-3 px-4 rounded-xl border ${errors[field] ? "border-destructive" : "border-border"} bg-card text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all`;
 
-  if (!isRecovery) {
+  if (checking) {
     return (
       <div className="min-h-screen flex items-center justify-center px-6 bg-background">
-        <p className="text-muted-foreground">Invalid or expired reset link.</p>
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-8 w-8 text-primary animate-spin" />
+          <p className="text-sm text-muted-foreground">Verifying reset link...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isRecovery) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-background gap-4">
+        <p className="text-muted-foreground text-center">This reset link has expired or is invalid.</p>
+        <button
+          onClick={() => navigate("/login")}
+          className="px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity"
+        >
+          Back to Login
+        </button>
       </div>
     );
   }

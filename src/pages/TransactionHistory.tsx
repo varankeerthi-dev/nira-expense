@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X, PiggyBank, HandCoins, Wallet } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CalendarIcon, TrendingDown, TrendingUp, X, PiggyBank, HandCoins, Wallet, GripVertical } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { Link, useSearchParams } from "react-router-dom";
@@ -15,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeTransactions } from "@/hooks/use-realtime-transactions";
 import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const categoryIcons: Record<string, string> = {
   food: "🍽️", transport: "🚗", utilities: "⚡", entertainment: "🎬",
@@ -50,7 +52,6 @@ export default function TransactionHistory() {
     const startDate = new Date(y, m, 1).toISOString().slice(0, 10);
     const endDate = new Date(y, m + 1, 0).toISOString().slice(0, 10);
 
-    // Fetch savings transactions for this month (category = "savings")
     supabase
       .from("transactions")
       .select("amount")
@@ -62,7 +63,6 @@ export default function TransactionHistory() {
         if (data) setSavingsTotal(data.reduce((s, r) => s + Number(r.amount), 0));
       });
 
-    // Fetch lent amounts
     supabase
       .from("transactions")
       .select("amount, category, lent_status")
@@ -85,7 +85,6 @@ export default function TransactionHistory() {
 
   const filteredProject = dbProjects.find((p) => p.id === projectFilter);
 
-  // Sync selectedAccountId with URL param
   useEffect(() => {
     if (projectFilter) setSelectedAccountId(projectFilter);
   }, [projectFilter]);
@@ -102,17 +101,52 @@ export default function TransactionHistory() {
   const totalExpenses = useMemo(() => filteredDbExpenses.reduce((s, t) => s + t.amount, 0), [filteredDbExpenses]);
   const totalIncome = useMemo(() => filteredDbIncomes.reduce((s, t) => s + t.amount, 0), [filteredDbIncomes]);
 
-  const groupDbTxns = useMemo(() => {
+  const groupedDates = useMemo(() => {
     const items = tab === "expense" ? filteredDbExpenses : filteredDbIncomes;
     const grouped: Record<string, typeof items> = {};
+    const dateOrder: string[] = [];
     items.forEach((t) => {
       const dateKey = format(new Date(t.date), "dd-MM-yy");
-      (grouped[dateKey] = grouped[dateKey] || []).push(t);
+      if (!grouped[dateKey]) {
+        grouped[dateKey] = [];
+        dateOrder.push(dateKey);
+      }
+      grouped[dateKey].push(t);
     });
-    return grouped;
+    return { grouped, dateOrder };
   }, [filteredDbExpenses, filteredDbIncomes, tab]);
 
-  const grouped = groupDbTxns;
+  // Handle drag end — move transaction to new date group
+  const handleDragEnd = async (result: DropResult) => {
+    const { draggableId, source, destination } = result;
+    if (!destination || !user) return;
+
+    const sourceDate = source.droppableId;
+    const destDate = destination.droppableId;
+
+    // If dropped in same position, do nothing
+    if (sourceDate === destDate && source.index === destination.index) return;
+
+    // Parse the destination date (dd-MM-yy) to yyyy-MM-dd
+    if (sourceDate !== destDate) {
+      const [dd, mm, yy] = destDate.split("-");
+      const newDate = `20${yy}-${mm}-${dd}`;
+
+      try {
+        const { error } = await supabase
+          .from("transactions")
+          .update({ date: newDate })
+          .eq("id", draggableId)
+          .eq("user_id", user.id);
+
+        if (error) throw error;
+        toast.success(`Moved to ${destDate}`);
+        refetch();
+      } catch (err: any) {
+        toast.error(err.message || "Failed to move transaction");
+      }
+    }
+  };
 
   const summaryCards = [
     { label: "Expense", value: totalExpenses, color: "text-red-500", bg: "bg-red-500/10", icon: TrendingDown },
@@ -266,7 +300,7 @@ export default function TransactionHistory() {
         </button>
       </div>
 
-      {/* Grouped Transactions */}
+      {/* Grouped Transactions with Drag & Drop */}
       {loading ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, gi) => (
@@ -288,54 +322,84 @@ export default function TransactionHistory() {
           ))}
         </div>
       ) : (
-        <>
-          {Object.entries(grouped).map(([date, txns]) => (
-            <div key={date}>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{date}</p>
-              <div className="space-y-2">
-                {txns.map((item: any, i: number) => {
-                  const icon = categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰");
-                  const projectName = item.project_name || "Personal";
-                  const subText = `${projectName} · ${item.category || item.source || ""}`;
-                  const addedBy = item.added_by || "You";
+        <DragDropContext onDragEnd={handleDragEnd}>
+          {groupedDates.dateOrder.map((date) => {
+            const txns = groupedDates.grouped[date];
+            const groupTotal = txns.reduce((s, t) => s + t.amount, 0);
 
-                  return (
-                    <motion.div
-                      key={item.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.03 }}
-                      className="glass-card rounded-xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition-transform"
-                      onClick={() => setEditTransaction(item)}
-                    >
-                      <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
-                        {icon}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate capitalize">{item.title?.toLowerCase()}</p>
-                        <p className="text-xs text-muted-foreground">{subText}</p>
-                      </div>
-                      <div className="flex flex-col items-end gap-0.5">
-                        <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
-                          {tab === "expense" ? "-" : "+"}{formatINR(item.amount)}
-                        </p>
-                        <p className="text-[9px] text-muted-foreground">{addedBy}</p>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+            return (
+              <Droppable droppableId={date} key={date}>
+                {(provided, snapshot) => (
+                  <div
+                    ref={provided.innerRef}
+                    {...provided.droppableProps}
+                    className={`mb-4 rounded-xl transition-colors ${snapshot.isDraggingOver ? "bg-primary/5 ring-1 ring-primary/20" : ""}`}
+                  >
+                    <div className="flex items-center justify-between mb-2 px-1">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{date}</p>
+                      <p className={`text-xs font-bold ${tab === "expense" ? "text-red-500" : "text-primary"}`}>
+                        {tab === "expense" ? "-" : "+"}{formatINR(groupTotal)}
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      {txns.map((item: any, i: number) => {
+                        const icon = categoryIcons[item.category?.toLowerCase() || "other"] || (tab === "expense" ? "📋" : "💰");
+                        const projectName = item.project_name || "Personal";
+                        const subText = `${projectName} · ${item.category || item.source || ""}`;
+                        const addedBy = item.added_by || "You";
 
-          {Object.keys(grouped).length === 0 && (
+                        return (
+                          <Draggable key={item.id} draggableId={item.id} index={i}>
+                            {(provided, snapshot) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                className={`glass-card rounded-xl p-3 flex items-center gap-2 cursor-pointer active:scale-[0.98] transition-all ${
+                                  snapshot.isDragging ? "shadow-lg ring-2 ring-primary/30 scale-[1.02]" : ""
+                                }`}
+                                onClick={() => setEditTransaction(item)}
+                              >
+                                <div
+                                  {...provided.dragHandleProps}
+                                  className="flex items-center justify-center w-5 h-10 text-muted-foreground/40 hover:text-muted-foreground touch-none"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <GripVertical className="h-4 w-4" />
+                                </div>
+                                <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg flex-shrink-0">
+                                  {icon}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-medium text-sm truncate capitalize">{item.title?.toLowerCase()}</p>
+                                  <p className="text-xs text-muted-foreground">{subText}</p>
+                                </div>
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <p className={`font-semibold text-sm ${tab === "expense" ? "expense-amount-negative" : "text-primary"}`}>
+                                    {tab === "expense" ? "-" : "+"}{formatINR(item.amount)}
+                                  </p>
+                                  <p className="text-[9px] text-muted-foreground">{addedBy}</p>
+                                </div>
+                              </div>
+                            )}
+                          </Draggable>
+                        );
+                      })}
+                    </div>
+                    {provided.placeholder}
+                  </div>
+                )}
+              </Droppable>
+            );
+          })}
+
+          {groupedDates.dateOrder.length === 0 && (
             <div className="text-center py-12">
               <p className="text-muted-foreground text-sm">
                 No {tab === "expense" ? "expenses" : "income"} for {monthLabel}
               </p>
             </div>
           )}
-        </>
+        </DragDropContext>
       )}
       <EditTransactionDialog
         transaction={editTransaction}

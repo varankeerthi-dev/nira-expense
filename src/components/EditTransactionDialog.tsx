@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Trash2, X, ChevronDown } from "lucide-react";
+import { Trash2, ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRealtimeProjects } from "@/hooks/use-realtime-projects";
 import { toast } from "sonner";
 import type { Transaction } from "@/hooks/use-realtime-transactions";
 
@@ -48,17 +49,20 @@ interface EditTransactionDialogProps {
 
 export function EditTransactionDialog({ transaction, open, onOpenChange, onUpdated }: EditTransactionDialogProps) {
   const { user } = useAuth();
+  const { projects } = useRealtimeProjects();
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
   const [date, setDate] = useState("");
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash" | "savings">("upi");
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [txnType, setTxnType] = useState<"expense" | "income">("expense");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
+  const [accountPickerOpen, setAccountPickerOpen] = useState(false);
 
-  // Populate form when transaction changes
   useEffect(() => {
     if (transaction) {
       setTitle(transaction.title || "");
@@ -67,14 +71,18 @@ export function EditTransactionDialog({ transaction, open, onOpenChange, onUpdat
       setDate(transaction.date || "");
       setNotes(transaction.notes || "");
       setPaymentMethod((transaction as any).payment_method || "upi");
+      setProjectId(transaction.project_id || null);
+      setTxnType(transaction.type as "expense" | "income");
     }
   }, [transaction]);
 
   if (!transaction) return null;
 
-  const isExpense = transaction.type === "expense";
+  const isExpense = txnType === "expense";
   const categories = isExpense ? expenseCategories : incomeSources;
   const categoryLabel = categories.find(c => c.value === category)?.label || category || "Select";
+  const selectedProject = projects.find(p => p.id === projectId);
+  const accountLabel = selectedProject ? `${selectedProject.emoji} ${selectedProject.name}` : "💼 Personal";
 
   const handleSave = async () => {
     if (!user || !transaction) return;
@@ -94,6 +102,8 @@ export function EditTransactionDialog({ transaction, open, onOpenChange, onUpdat
           date: date || new Date().toISOString().split("T")[0],
           notes: notes || null,
           payment_method: paymentMethod,
+          project_id: projectId,
+          type: txnType,
         })
         .eq("id", transaction.id)
         .eq("user_id", user.id);
@@ -138,7 +148,7 @@ export function EditTransactionDialog({ transaction, open, onOpenChange, onUpdat
       <DialogContent className="max-w-sm mx-auto rounded-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center justify-between">
-            <DialogTitle>Edit {isExpense ? "Expense" : "Income"}</DialogTitle>
+            <DialogTitle>Edit Transaction</DialogTitle>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10">
@@ -168,6 +178,30 @@ export function EditTransactionDialog({ transaction, open, onOpenChange, onUpdat
         </DialogHeader>
 
         <div className="space-y-3 mt-1">
+          {/* Type Toggle */}
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary w-full">
+            <button
+              onClick={() => { setTxnType("expense"); setCategory(""); }}
+              className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                txnType === "expense"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              Expense
+            </button>
+            <button
+              onClick={() => { setTxnType("income"); setCategory(""); }}
+              className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                txnType === "income"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground"
+              }`}
+            >
+              Income
+            </button>
+          </div>
+
           {/* Title + Amount */}
           <div className="grid grid-cols-5 gap-2">
             <div className="col-span-3">
@@ -198,6 +232,50 @@ export function EditTransactionDialog({ transaction, open, onOpenChange, onUpdat
               onChange={(e) => setDate(e.target.value)}
               className="mt-1 rounded-xl h-11"
             />
+          </div>
+
+          {/* Expense Account */}
+          <div>
+            <label className="text-xs font-medium text-muted-foreground">Account</label>
+            <button
+              onClick={() => setAccountPickerOpen(true)}
+              className="mt-1 w-full h-10 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm"
+            >
+              <span className="text-foreground">{accountLabel}</span>
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            </button>
+            <Dialog open={accountPickerOpen} onOpenChange={setAccountPickerOpen}>
+              <DialogContent className="w-[90vw] max-w-md rounded-2xl p-5 max-h-[70vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Select Account</DialogTitle>
+                </DialogHeader>
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <button
+                    onClick={() => { setProjectId(null); setAccountPickerOpen(false); }}
+                    className={`p-3 rounded-xl border text-left text-sm font-medium transition-all ${
+                      !projectId
+                        ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                        : "border-border bg-card hover:border-primary/40"
+                    }`}
+                  >
+                    💼 Personal
+                  </button>
+                  {projects.map((p) => (
+                    <button
+                      key={p.id}
+                      onClick={() => { setProjectId(p.id); setAccountPickerOpen(false); }}
+                      className={`p-3 rounded-xl border text-left text-sm font-medium transition-all ${
+                        projectId === p.id
+                          ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                          : "border-border bg-card hover:border-primary/40"
+                      }`}
+                    >
+                      {p.emoji} {p.name}
+                    </button>
+                  ))}
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
 
           {/* Payment Method */}
