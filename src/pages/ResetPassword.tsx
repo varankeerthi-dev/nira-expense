@@ -26,32 +26,62 @@ export default function ResetPassword() {
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    // Check hash fragment first (Supabase appends #type=recovery&access_token=...)
-    const hash = window.location.hash;
-    if (hash && (hash.includes("type=recovery") || hash.includes("type=signup"))) {
-      setIsRecovery(true);
-    }
+    let mounted = true;
 
-    // Listen for PASSWORD_RECOVERY event from Supabase auth
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const initializeRecovery = async () => {
+      const url = new URL(window.location.href);
+      const hashParams = new URLSearchParams(url.hash.startsWith("#") ? url.hash.slice(1) : url.hash);
+      const queryParams = url.searchParams;
+
+      let recoveryDetected =
+        hashParams.get("type") === "recovery" ||
+        queryParams.get("type") === "recovery";
+
+      try {
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+        const code = queryParams.get("code");
+
+        if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (!error) recoveryDetected = true;
+        } else if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (!error) {
+            recoveryDetected = true;
+            window.history.replaceState({}, document.title, "/reset-password?type=recovery");
+          }
+        }
+
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session && (recoveryDetected || window.location.pathname === "/reset-password")) {
+          recoveryDetected = true;
+        }
+      } catch (error) {
+        console.error("Reset link validation error:", error);
+      } finally {
+        if (mounted) {
+          setIsRecovery(recoveryDetected);
+          setChecking(false);
+        }
+      }
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         setIsRecovery(true);
-      }
-      // If we have a session with recovery type, also allow it
-      if (session && event === "SIGNED_IN" && hash.includes("type=recovery")) {
-        setIsRecovery(true);
+        setChecking(false);
       }
     });
 
-    // Also try to exchange the token from hash — Supabase auto-detects recovery tokens
-    // Give it a moment to process
-    const timer = setTimeout(() => {
-      setChecking(false);
-    }, 2000);
+    initializeRecovery();
 
     return () => {
+      mounted = false;
       subscription.unsubscribe();
-      clearTimeout(timer);
     };
   }, []);
 
