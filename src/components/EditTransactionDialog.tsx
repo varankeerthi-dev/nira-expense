@@ -147,7 +147,7 @@ export function EditTransactionDialog({ transaction, open, onOpenChange, onUpdat
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm mx-auto rounded-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pr-12">
             <DialogTitle>Edit Transaction</DialogTitle>
             <AlertDialog>
               <AlertDialogTrigger asChild>
