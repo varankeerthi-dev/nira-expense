@@ -124,13 +124,14 @@ export default function TransactionHistory() {
     const sourceDate = source.droppableId;
     const destDate = destination.droppableId;
 
-    // If dropped in same position, do nothing
     if (sourceDate === destDate && source.index === destination.index) return;
 
-    // Parse the destination date (dd-MM-yy) to yyyy-MM-dd
     if (sourceDate !== destDate) {
       const [dd, mm, yy] = destDate.split("-");
       const newDate = `20${yy}-${mm}-${dd}`;
+
+      // Optimistic update
+      updateTransactionLocally(draggableId, { date: newDate });
 
       try {
         const { error } = await supabase
@@ -141,8 +142,11 @@ export default function TransactionHistory() {
 
         if (error) throw error;
         toast.success(`Moved to ${destDate}`);
-        refetch();
       } catch (err: any) {
+        // Rollback: parse source date back
+        const [sdd, smm, syy] = sourceDate.split("-");
+        const oldDate = `20${syy}-${smm}-${sdd}`;
+        updateTransactionLocally(draggableId, { date: oldDate });
         toast.error(err.message || "Failed to move transaction");
       }
     }
