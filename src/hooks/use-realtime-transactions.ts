@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
@@ -21,6 +22,21 @@ export interface Transaction {
   project_emoji?: string | null;
   added_by?: string | null;
 }
+
+interface MoveTransactionLocallyParams {
+  transactionId: string;
+  sourceDateKey: string;
+  destinationDateKey: string;
+  sourceIndex: number;
+  destinationIndex: number;
+  type: "expense" | "income";
+}
+
+const toDateKey = (isoDate: string) => format(new Date(isoDate), "dd-MM-yy");
+const dateKeyToIso = (dateKey: string) => {
+  const [dd, mm, yy] = dateKey.split("-");
+  return `20${yy}-${mm}-${dd}`;
+};
 
 export function useRealtimeTransactions(month?: Date) {
   const { user } = useAuth();
@@ -125,5 +141,67 @@ export function useRealtimeTransactions(month?: Date) {
     );
   };
 
-  return { transactions, expenses, incomes, totalExpense, totalIncome, loading, refetch: fetchTransactions, updateTransactionLocally };
+  const moveTransactionLocally = ({
+    transactionId,
+    destinationDateKey,
+    destinationIndex,
+    type,
+  }: MoveTransactionLocallyParams) => {
+    setTransactions((prev) => {
+      const moving = prev.find((t) => t.id === transactionId);
+      if (!moving) return prev;
+
+      const next = prev.filter((t) => t.id !== transactionId);
+      const nextMoving = { ...moving, date: dateKeyToIso(destinationDateKey) };
+
+      const destinationItems = next.filter(
+        (t) => t.type === type && toDateKey(t.date) === destinationDateKey
+      );
+
+      let insertAt = next.length;
+
+      if (destinationItems.length > 0) {
+        if (destinationIndex < destinationItems.length) {
+          const targetId = destinationItems[destinationIndex].id;
+          insertAt = next.findIndex((t) => t.id === targetId);
+        } else {
+          const lastId = destinationItems[destinationItems.length - 1].id;
+          insertAt = next.findIndex((t) => t.id === lastId) + 1;
+        }
+      } else {
+        const destinationIso = dateKeyToIso(destinationDateKey);
+        const firstOlderSameTypeIndex = next.findIndex(
+          (t) => t.type === type && t.date < destinationIso
+        );
+
+        if (firstOlderSameTypeIndex >= 0) {
+          insertAt = firstOlderSameTypeIndex;
+        } else {
+          let lastSameTypeIndex = -1;
+          for (let i = next.length - 1; i >= 0; i--) {
+            if (next[i].type === type) {
+              lastSameTypeIndex = i;
+              break;
+            }
+          }
+          insertAt = lastSameTypeIndex === -1 ? next.length : lastSameTypeIndex + 1;
+        }
+      }
+
+      next.splice(Math.max(0, insertAt), 0, nextMoving);
+      return next;
+    });
+  };
+
+  return {
+    transactions,
+    expenses,
+    incomes,
+    totalExpense,
+    totalIncome,
+    loading,
+    refetch: fetchTransactions,
+    updateTransactionLocally,
+    moveTransactionLocally,
+  };
 }
