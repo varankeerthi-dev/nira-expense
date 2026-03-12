@@ -36,7 +36,7 @@ export default function TransactionHistory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const projectFilter = searchParams.get("project");
 
-  const { expenses: dbExpenses, incomes: dbIncomes, loading, refetch, updateTransactionLocally } = useRealtimeTransactions(currentMonth);
+  const { expenses: dbExpenses, incomes: dbIncomes, loading, refetch, moveTransactionLocally } = useRealtimeTransactions(currentMonth);
   const { projects: dbProjects } = useRealtimeProjects();
   const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
 
@@ -116,7 +116,58 @@ export default function TransactionHistory() {
     return { grouped, dateOrder };
   }, [filteredDbExpenses, filteredDbIncomes, tab]);
 
-  // Handle drag end — move transaction to new date group
+  const dateKeyToIso = (dateKey: string) => {
+    const [dd, mm, yy] = dateKey.split("-");
+    return `20${yy}-${mm}-${dd}`;
+  };
+
+  const getCreatedAtForDrop = (
+    transactionId: string,
+    sourceDateKey: string,
+    destinationDateKey: string,
+    destinationIndex: number
+  ) => {
+    const sourceItems = groupedDates.grouped[sourceDateKey] || [];
+    const destinationItems = groupedDates.grouped[destinationDateKey] || [];
+    const movingItem = sourceItems.find((t) => t.id === transactionId);
+
+    if (!movingItem) return null;
+
+    const effectiveDestinationItems =
+      sourceDateKey === destinationDateKey
+        ? destinationItems.filter((t) => t.id !== transactionId)
+        : destinationItems;
+
+    const prevItem = effectiveDestinationItems[destinationIndex - 1];
+    const nextItem = effectiveDestinationItems[destinationIndex];
+
+    const safeIso = (ms: number) =>
+      Number.isFinite(ms) ? new Date(ms).toISOString() : new Date().toISOString();
+
+    if (prevItem && nextItem) {
+      const prevMs = new Date(prevItem.created_at).getTime();
+      const nextMs = new Date(nextItem.created_at).getTime();
+
+      if (Number.isFinite(prevMs) && Number.isFinite(nextMs) && prevMs > nextMs) {
+        const middle = Math.floor((prevMs + nextMs) / 2);
+        if (middle > nextMs && middle < prevMs) return new Date(middle).toISOString();
+      }
+
+      return safeIso(new Date(prevItem.created_at).getTime() - 1000);
+    }
+
+    if (!prevItem && nextItem) {
+      return safeIso(new Date(nextItem.created_at).getTime() + 1000);
+    }
+
+    if (prevItem && !nextItem) {
+      return safeIso(new Date(prevItem.created_at).getTime() - 1000);
+    }
+
+    return new Date().toISOString();
+  };
+
+  // Handle drag end — move transaction to new position/date and persist
   const handleDragEnd = async (result: DropResult) => {
     const { draggableId, source, destination } = result;
     if (!destination || !user) return;
@@ -126,29 +177,53 @@ export default function TransactionHistory() {
 
     if (sourceDate === destDate && source.index === destination.index) return;
 
-    if (sourceDate !== destDate) {
-      const [dd, mm, yy] = destDate.split("-");
-      const newDate = `20${yy}-${mm}-${dd}`;
+    const newDate = dateKeyToIso(destDate);
+    const createdAtForPosition = getCreatedAtForDrop(
+      draggableId,
+      sourceDate,
+      destDate,
+      destination.index
+    );
 
-      // Optimistic update
-      updateTransactionLocally(draggableId, { date: newDate });
+    moveTransactionLocally({
+      transactionId: draggableId,
+      sourceDateKey: sourceDate,
+      destinationDateKey: destDate,
+      sourceIndex: source.index,
+      destinationIndex: destination.index,
+      type: tab,
+    });
 
-      try {
-        const { error } = await supabase
-          .from("transactions")
-          .update({ date: newDate })
-          .eq("id", draggableId)
-          .eq("user_id", user.id);
+    try {
+      const payload: { date?: string; created_at?: string } = {
+        date: newDate,
+      };
 
-        if (error) throw error;
-        toast.success(`Moved to ${destDate}`);
-      } catch (err: any) {
-        // Rollback: parse source date back
-        const [sdd, smm, syy] = sourceDate.split("-");
-        const oldDate = `20${syy}-${smm}-${sdd}`;
-        updateTransactionLocally(draggableId, { date: oldDate });
-        toast.error(err.message || "Failed to move transaction");
+      if (createdAtForPosition) {
+        payload.created_at = createdAtForPosition;
       }
+
+      const { error } = await supabase
+        .from("transactions")
+        .update(payload)
+        .eq("id", draggableId)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      toast.success(`Moved to ${destDate}`);
+      refetch();
+    } catch (err: any) {
+      moveTransactionLocally({
+        transactionId: draggableId,
+        sourceDateKey: destDate,
+        destinationDateKey: sourceDate,
+        sourceIndex: destination.index,
+        destinationIndex: source.index,
+        type: tab,
+      });
+      toast.error(err.message || "Failed to move transaction");
     }
   };
 
