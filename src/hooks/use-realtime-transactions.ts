@@ -119,5 +119,11 @@ export function useRealtimeTransactions(month?: Date) {
   const totalExpense = expenses.reduce((s, t) => s + t.amount, 0);
   const totalIncome = incomes.reduce((s, t) => s + t.amount, 0);
 
-  return { transactions, expenses, incomes, totalExpense, totalIncome, loading, refetch: fetchTransactions };
+  const updateTransactionLocally = (id: string, updates: Partial<Transaction>) => {
+    setTransactions((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, ...updates } : t))
+    );
+  };
+
+  return { transactions, expenses, incomes, totalExpense, totalIncome, loading, refetch: fetchTransactions, updateTransactionLocally };
 }
