@@ -36,7 +36,7 @@ export default function TransactionHistory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const projectFilter = searchParams.get("project");
 
-  const { expenses: dbExpenses, incomes: dbIncomes, loading, refetch } = useRealtimeTransactions(currentMonth);
+  const { expenses: dbExpenses, incomes: dbIncomes, loading, refetch, updateTransactionLocally } = useRealtimeTransactions(currentMonth);
   const { projects: dbProjects } = useRealtimeProjects();
   const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
 
