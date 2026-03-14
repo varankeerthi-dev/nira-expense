@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown, PiggyBank } from "lucide-react";
+import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown, PiggyBank, CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
+import { CreateProjectDialog } from "@/components/CreateProjectDialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import { CreateProjectDialog } from "@/components/CreateProjectDialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
