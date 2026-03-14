@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown, PiggyBank } from "lucide-react";
+import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown, PiggyBank, CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { CreateProjectDialog } from "@/components/CreateProjectDialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,7 +115,7 @@ export default function Expenses() {
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [title, setTitle] = useState(prefill?.title || "");
   const [amount, setAmount] = useState(prefill?.amount?.toString() || "");
-  const [date, setDate] = useState(prefill?.date || "");
+  const [date, setDate] = useState(prefill?.date || new Date().toISOString().split("T")[0]);
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash" | "savings">("upi");
   const [spendReason, setSpendReason] = useState<string | null>(null);
   const [showExtras, setShowExtras] = useState(false);
@@ -194,7 +196,7 @@ export default function Expenses() {
       setSelectedProject(null);
       setUploadedFile(null);
       setSpendReason(null);
-      setDate("");
+      setDate(new Date().toISOString().split("T")[0]);
     } catch (err: any) {
       toast.error(err.message || "Failed to save");
     } finally {
@@ -220,11 +222,7 @@ export default function Expenses() {
 
   return (
     <div className="px-4 pt-10 pb-24">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="space-y-3"
-      >
+      <div className="space-y-3">
         {/* Tab Switcher */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
           <button
@@ -310,17 +308,29 @@ export default function Expenses() {
           )}
         </div>
 
-        {/* Date (show if pre-filled from SMS) */}
-        {date && (
-          <div>
-            <label className="text-xs font-medium text-muted-foreground">Date</label>
-            <Input
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="mt-1 rounded-xl"
-            />
-          </div>
-        )}
+        {/* Date Picker */}
+        <div>
+          <label className="text-xs font-medium text-muted-foreground">Date</label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="mt-1 w-full h-11 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm">
+                <span className={date ? "text-foreground" : "text-muted-foreground"}>
+                  {date ? format(new Date(date + "T00:00:00"), "PPP") : "Pick a date"}
+                </span>
+                <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={date ? new Date(date + "T00:00:00") : undefined}
+                onSelect={(d) => { if (d) setDate(format(d, "yyyy-MM-dd")); }}
+                initialFocus
+                className={cn("p-3 pointer-events-auto")}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
 
         {/* Expense Account */}
         <div>
@@ -576,7 +586,7 @@ export default function Expenses() {
         <Button className="w-full rounded-xl h-11 text-base font-semibold" onClick={handleSubmit} disabled={saving}>
           {saving ? "Saving..." : activeTab === "expense" ? "Add Expense" : "Add Income"}
         </Button>
-      </motion.div>
+      </div>
       <CreateProjectDialog
         open={createProjectOpen}
         onOpenChange={setCreateProjectOpen}
