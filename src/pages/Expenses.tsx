@@ -223,10 +223,7 @@ export default function Expenses() {
 
   return (
     <div className="px-4 pt-10 pb-24">
-      <div
-        className="space-y-3"
-      >
-      >
+      <div className="space-y-3">
         {/* Tab Switcher */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
           <button
