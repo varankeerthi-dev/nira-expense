@@ -1,4 +1,3 @@
-import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Bell, ArrowRight, TrendingDown, TrendingUp, Wallet, Settings, Camera, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NiraLogo } from "@/components/NiraLogo";
@@ -125,11 +124,7 @@ export default function Home() {
       </div>
 
       {/* Balance Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="rounded-2xl bg-primary p-5 text-primary-foreground relative overflow-hidden"
-      >
+      <div className="rounded-2xl bg-primary p-5 text-primary-foreground relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-primary-foreground/10 -translate-y-8 translate-x-8" />
         <div className="absolute bottom-0 left-0 w-24 h-24 rounded-full bg-primary-foreground/5 translate-y-6 -translate-x-6" />
         <p className="text-sm opacity-80 mb-1">Net Balance This Month</p>
@@ -148,7 +143,7 @@ export default function Home() {
             {txnLoading ? <Skeleton className="h-6 w-20 bg-primary-foreground/20 rounded mt-1" /> : <p className="text-lg font-semibold">{formatINR(totalExpense)}</p>}
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Expense Accounts */}
       <div>
@@ -169,12 +164,9 @@ export default function Home() {
               </div>
             ))
           ) : projects.length > 0 ? (
-            projects.map((project, i) => (
-              <motion.div
+            projects.map((project) => (
+              <div
                 key={project.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.08 }}
                 onClick={() => navigate(`/transactions?project=${project.id}`)}
                 className="glass-card rounded-2xl p-4 min-w-[150px] flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
               >
@@ -184,7 +176,7 @@ export default function Home() {
                 <p className="text-sm font-bold mt-2" style={{ color: project.color ? `hsl(${project.color})` : undefined }}>
                   {formatINR(project.total_spent || 0)}
                 </p>
-              </motion.div>
+              </div>
             ))
           ) : (
             <p className="text-sm text-muted-foreground py-4">No accounts yet. Create one to get started!</p>
@@ -213,12 +205,9 @@ export default function Home() {
               </div>
             ))
           ) : expenses.length > 0 ? (
-            expenses.slice(0, 4).map((txn, i) => (
-              <motion.div
+            expenses.slice(0, 4).map((txn) => (
+              <div
                 key={txn.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + i * 0.05 }}
                 className="glass-card rounded-xl p-3 flex items-center gap-3"
               >
                 <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
@@ -234,7 +223,7 @@ export default function Home() {
                   <p className="font-semibold text-sm expense-amount-negative">-{formatINR(txn.amount)}</p>
                   <p className="text-[9px] text-muted-foreground">{txn.added_by || "You"}</p>
                 </div>
-              </motion.div>
+              </div>
             ))
           ) : (
             <p className="text-sm text-muted-foreground text-center py-4">No expenses this month</p>
@@ -263,12 +252,9 @@ export default function Home() {
               </div>
             ))
           ) : incomes.length > 0 ? (
-            incomes.slice(0, 4).map((txn, i) => (
-              <motion.div
+            incomes.slice(0, 4).map((txn) => (
+              <div
                 key={txn.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + i * 0.05 }}
                 className="glass-card rounded-xl p-3 flex items-center gap-3"
               >
                 <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-lg">
@@ -284,7 +270,7 @@ export default function Home() {
                   <p className="font-semibold text-sm text-primary">+{formatINR(txn.amount)}</p>
                   <p className="text-[9px] text-muted-foreground">{txn.added_by || "You"}</p>
                 </div>
-              </motion.div>
+              </div>
             ))
           ) : (
             <p className="text-sm text-muted-foreground text-center py-4">No income this month</p>
@@ -328,12 +314,9 @@ export default function Home() {
                 { label: "This Month", value: formatINR(totalExpense), icon: Wallet, trend: null },
                 { label: "Transactions", value: String(expenses.length), icon: TrendingDown, trend: "down" },
                 { label: "Avg/Txn", value: formatINR(expenses.length > 0 ? totalExpense / expenses.length : 0), icon: TrendingUp, trend: "up" },
-              ].map((stat, i) => (
-                <motion.div
+              ].map((stat) => (
+                <div
                   key={stat.label}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 + i * 0.08 }}
                   className="glass-card rounded-2xl p-3 text-center"
                 >
                   <stat.icon
@@ -343,7 +326,7 @@ export default function Home() {
                   />
                   <p className="text-base font-bold">{stat.value}</p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">{stat.label}</p>
-                </motion.div>
+                </div>
               ))}
             </>
           ) : (
@@ -352,12 +335,9 @@ export default function Home() {
                 { label: "This Month", value: formatINR(totalIncome), icon: Wallet, trend: null },
                 { label: "Transactions", value: String(incomes.length), icon: TrendingUp, trend: "up" },
                 { label: "Avg/Txn", value: formatINR(incomes.length > 0 ? totalIncome / incomes.length : 0), icon: TrendingUp, trend: "up" },
-              ].map((stat, i) => (
-                <motion.div
+              ].map((stat) => (
+                <div
                   key={stat.label}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 + i * 0.08 }}
                   className="glass-card rounded-2xl p-3 text-center"
                 >
                   <stat.icon
@@ -367,19 +347,14 @@ export default function Home() {
                   />
                   <p className="text-base font-bold">{stat.value}</p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">{stat.label}</p>
-                </motion.div>
+                </div>
               ))}
             </>
           )}
         </div>
 
         {/* Monthly Chart */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="glass-card rounded-2xl p-4"
-        >
+        <div className="glass-card rounded-2xl p-4">
           <h3 className="font-semibold text-sm mb-4">
             {dashboardView === "expense" ? "Monthly Spending" : "Monthly Income"}
           </h3>
@@ -419,61 +394,47 @@ export default function Home() {
           </ResponsiveContainer>
 
           {/* Month Category Breakup */}
-          <AnimatePresence>
-            {selectedMonth && monthCategoryBreakdown.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="mt-4 pt-4 border-t border-border">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-xs font-semibold text-muted-foreground">
-                      {selectedMonth} — {dashboardView === "expense" ? "Category" : "Source"} Breakup
-                    </h4>
-                    <button onClick={() => setSelectedMonth(null)} className="h-5 w-5 rounded-full bg-muted flex items-center justify-center">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                  <div className="space-y-2">
-                    {monthCategoryBreakdown.map((cat) => {
-                      const total = monthCategoryBreakdown.reduce((s, c) => s + c.amount, 0);
-                      const pct = total > 0 ? (cat.amount / total) * 100 : 0;
-                      return (
-                        <div key={cat.name}>
-                          <div className="flex items-center justify-between text-xs mb-1">
-                            <div className="flex items-center gap-2">
-                              <div className="h-2.5 w-2.5 rounded-full" style={{ background: cat.color }} />
-                              <span className="capitalize">{categoryIcons[cat.name.toLowerCase()] || "📋"} {cat.name}</span>
-                            </div>
-                            <span className="font-semibold">{formatINR(cat.amount)}</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${pct}%` }}
-                              className="h-full rounded-full"
-                              style={{ background: cat.color }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+          {selectedMonth && monthCategoryBreakdown.length > 0 && (
+            <div className="overflow-hidden">
+              <div className="mt-4 pt-4 border-t border-border">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-xs font-semibold text-muted-foreground">
+                    {selectedMonth} — {dashboardView === "expense" ? "Category" : "Source"} Breakup
+                  </h4>
+                  <button onClick={() => setSelectedMonth(null)} className="h-5 w-5 rounded-full bg-muted flex items-center justify-center">
+                    <X className="h-3 w-3" />
+                  </button>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+                <div className="space-y-2">
+                  {monthCategoryBreakdown.map((cat) => {
+                    const total = monthCategoryBreakdown.reduce((s, c) => s + c.amount, 0);
+                    const pct = total > 0 ? (cat.amount / total) * 100 : 0;
+                    return (
+                      <div key={cat.name}>
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <div className="flex items-center gap-2">
+                            <div className="h-2.5 w-2.5 rounded-full" style={{ background: cat.color }} />
+                            <span className="capitalize">{categoryIcons[cat.name.toLowerCase()] || "📋"} {cat.name}</span>
+                          </div>
+                          <span className="font-semibold">{formatINR(cat.amount)}</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{ background: cat.color, width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Category / Source Breakdown */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="glass-card rounded-2xl p-4"
-        >
+        <div className="glass-card rounded-2xl p-4">
           <h3 className="font-semibold text-sm mb-4" style={{ color: "#032c2c" }}>
             {dashboardView === "expense" ? "By Category" : "By Source"}
           </h3>
@@ -491,7 +452,7 @@ export default function Home() {
               <p className="text-sm text-muted-foreground py-2 text-center">No data available</p>
             )}
           </div>
-        </motion.div>
+        </div>
       </div>
       <ScreenshotExpenseDialog open={screenshotOpen} onOpenChange={setScreenshotOpen} />
       <CreateProjectDialog

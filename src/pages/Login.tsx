@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { z } from "zod";
 import { Link } from "react-router-dom";
+import { NiraLogo } from "@/components/NiraLogo";
 import { isNativePlatform } from "@/hooks/use-platform";
 
 const passwordSchema = z
@@ -200,7 +201,7 @@ export default function Login() {
           <div className="h-16 w-16 rounded-2xl bg-primary flex items-center justify-center">
             <Wallet className="h-8 w-8 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Group Tab Pro</h1>
+          <NiraLogo className="text-2xl" />
           {view === "main" && (
             <p className="text-sm text-muted-foreground">
               Track expenses, income & projects — all in one place
