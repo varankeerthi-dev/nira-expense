@@ -230,12 +230,25 @@ export function EditTransactionDialog({ transaction, open, onOpenChange, onUpdat
           {/* Date */}
           <div>
             <label className="text-xs font-medium text-muted-foreground">Date</label>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="mt-1 rounded-xl h-11"
-            />
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="mt-1 w-full h-11 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm">
+                  <span className={date ? "text-foreground" : "text-muted-foreground"}>
+                    {date ? format(new Date(date + "T00:00:00"), "PPP") : "Pick a date"}
+                  </span>
+                  <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={date ? new Date(date + "T00:00:00") : undefined}
+                  onSelect={(d) => { if (d) setDate(format(d, "yyyy-MM-dd")); }}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Expense Account */}
