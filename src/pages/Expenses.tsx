@@ -196,7 +196,7 @@ export default function Expenses() {
       setSelectedProject(null);
       setUploadedFile(null);
       setSpendReason(null);
-      setDate("");
+      setDate(new Date().toISOString().split("T")[0]);
     } catch (err: any) {
       toast.error(err.message || "Failed to save");
     } finally {
