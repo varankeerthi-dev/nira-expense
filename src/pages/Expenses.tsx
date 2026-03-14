@@ -223,10 +223,9 @@ export default function Expenses() {
 
   return (
     <div className="px-4 pt-10 pb-24">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+      <div
         className="space-y-3"
+      >
       >
         {/* Tab Switcher */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
