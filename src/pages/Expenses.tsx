@@ -392,37 +392,37 @@ export default function Expenses() {
               </button>
             )}
           </div>
-          <button
-            onClick={() => setCategoryPickerOpen(true)}
-            className="mt-1 w-full h-10 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm"
-          >
-            <span className={category ? "text-foreground" : "text-muted-foreground"}>
-              {category ? categories.find(c => c.value === category)?.label || category : (activeTab === "expense" ? "Select category" : "Select source")}
-            </span>
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          </button>
-          <Dialog open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
-            <DialogContent className="w-[90vw] max-w-md rounded-2xl p-5 max-h-[70vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{activeTab === "expense" ? "Select Category" : "Select Source"}</DialogTitle>
-              </DialogHeader>
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                {categories.map((cat) => (
-                  <button
-                    key={cat.value}
-                    onClick={() => { setCategory(cat.value); setCategoryPickerOpen(false); }}
-                    className={`p-3 rounded-xl border text-left text-sm font-medium transition-all ${
-                      category === cat.value
-                        ? "border-primary bg-primary/10 ring-1 ring-primary/30"
-                        : "border-border bg-card hover:border-primary/40"
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-            </DialogContent>
-          </Dialog>
+          <Popover open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
+            <PopoverTrigger asChild>
+              <button
+                className="mt-1 w-full h-10 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm"
+              >
+                <span className={category ? "text-foreground" : "text-muted-foreground"}>
+                  {category ? categories.find(c => c.value === category)?.label || category : (activeTab === "expense" ? "Select category" : "Select source")}
+                </span>
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="p-1 rounded-xl w-[var(--radix-popover-trigger-width)] max-h-72 overflow-y-auto"
+            >
+              {categories.map((cat) => (
+                <button
+                  key={cat.value}
+                  onClick={() => { setCategory(cat.value); setCategoryPickerOpen(false); }}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-between ${
+                    category === cat.value
+                      ? "bg-primary/10 text-primary"
+                      : "hover:bg-secondary"
+                  }`}
+                >
+                  <span>{cat.label}</span>
+                  {category === cat.value && <Check className="h-4 w-4" />}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
           {!showNewCategory ? (
             <button
               onClick={() => setShowNewCategory(true)}
