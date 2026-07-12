@@ -7,7 +7,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { Link } from "react-router-dom";
 import { NiraLogo } from "@/components/NiraLogo";
-import { isNativePlatform } from "@/hooks/use-platform";
+
 
 const passwordSchema = z
   .string()
@@ -35,39 +35,12 @@ export default function Login() {
   const handleOAuthSignIn = async (provider: "google" | "apple") => {
     setOauthLoading(provider);
     try {
-      if (isNativePlatform()) {
-        // Native Capacitor app: use direct Supabase OAuth
-        // Redirect back to the live server URL which the native app loads
-        const redirectUrl = window.location.origin + "/oauth-callback";
-        
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider,
-          options: {
-            redirectTo: redirectUrl,
-            skipBrowserRedirect: true,
-          },
-        });
-
-        if (error) {
-          toast.error("Sign in failed. Please try again.");
-          console.error("Auth error:", error);
-          return;
-        }
-
-        // Open the OAuth URL in the system browser
-        if (data?.url) {
-          // On native, open in system browser which will redirect back to the app
-          window.open(data.url, "_blank");
-        }
-      } else {
-        // Web: use Lovable auth-bridge
-        const { error } = await lovable.auth.signInWithOAuth(provider, {
-          redirect_uri: window.location.origin,
-        });
-        if (error) {
-          toast.error("Sign in failed. Please try again.");
-          console.error("Auth error:", error);
-        }
+      const { error } = await lovable.auth.signInWithOAuth(provider, {
+        redirect_uri: window.location.origin,
+      });
+      if (error) {
+        toast.error("Sign in failed. Please try again.");
+        console.error("Auth error:", error);
       }
     } catch (err) {
       toast.error("Something went wrong.");
@@ -76,6 +49,7 @@ export default function Login() {
       setOauthLoading(null);
     }
   };
+
 
   const validate = (forSignup: boolean) => {
     const errs: Record<string, string> = {};
