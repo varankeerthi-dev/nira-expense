@@ -395,32 +395,49 @@ export default function Expenses() {
           <Popover open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
             <PopoverTrigger asChild>
               <button
-                className="mt-1 w-full h-10 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm"
+                className={`mt-1 w-full h-10 rounded-xl border bg-card px-3 flex items-center justify-between text-sm transition-all duration-200 hover:border-primary/50 hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                  categoryPickerOpen ? "border-primary ring-2 ring-primary/20" : "border-border"
+                }`}
               >
-                <span className={category ? "text-foreground" : "text-muted-foreground"}>
+                <span className={category ? "text-foreground font-medium" : "text-muted-foreground"}>
                   {category ? categories.find(c => c.value === category)?.label || category : (activeTab === "expense" ? "Select category" : "Select source")}
                 </span>
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                <ChevronDown
+                  className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${
+                    categoryPickerOpen ? "rotate-180 text-primary" : ""
+                  }`}
+                />
               </button>
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              className="p-1 rounded-xl w-[var(--radix-popover-trigger-width)] max-h-72 overflow-y-auto"
+              sideOffset={6}
+              className="p-1.5 rounded-xl w-[var(--radix-popover-trigger-width)] max-h-72 overflow-y-auto shadow-lg border-border/70 bg-popover/95 backdrop-blur-xl"
             >
-              {categories.map((cat) => (
-                <button
-                  key={cat.value}
-                  onClick={() => { setCategory(cat.value); setCategoryPickerOpen(false); }}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-between ${
-                    category === cat.value
-                      ? "bg-primary/10 text-primary"
-                      : "hover:bg-secondary"
-                  }`}
-                >
-                  <span>{cat.label}</span>
-                  {category === cat.value && <Check className="h-4 w-4" />}
-                </button>
-              ))}
+              {categories.map((cat, i) => {
+                const selected = category === cat.value;
+                return (
+                  <button
+                    key={cat.value}
+                    onClick={() => { setCategory(cat.value); setCategoryPickerOpen(false); }}
+                    style={{ animationDelay: `${i * 15}ms` }}
+                    className={`group w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between transition-all duration-150 animate-fade-in ${
+                      selected
+                        ? "bg-primary/10 text-primary"
+                        : "text-foreground hover:bg-secondary hover:translate-x-0.5"
+                    }`}
+                  >
+                    <span>{cat.label}</span>
+                    {selected ? (
+                      <Check className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <span className="h-4 w-4 shrink-0 opacity-0 group-hover:opacity-40 transition-opacity">
+                        <Check className="h-4 w-4" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </PopoverContent>
           </Popover>
           {!showNewCategory ? (
