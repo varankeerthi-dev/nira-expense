@@ -20,41 +20,62 @@ export default function JoinProject() {
   useEffect(() => {
     if (!code) return;
 
-    // Use security-definer function to get project info (bypasses RLS for non-members)
-    supabase
-      .rpc("get_project_by_invite_code", { _invite_code: code })
-      .single()
-      .then(({ data, error: err }) => {
-        if (err || !data) {
-          setError("Invalid invite link");
-          setLoading(false);
-          return;
-        }
-        if (data.already_accepted) {
-          setError("This invite has already been used");
-          setLoading(false);
-          return;
-        }
-        if (data.expired) {
-          setError("This invite has expired");
-          setLoading(false);
-          return;
-        }
+    let cancelled = false;
+    setLoading(true);
+    setError("");
 
-        setProject({ id: data.project_id, name: data.project_name, emoji: data.project_emoji });
+    const loadInvite = async () => {
+      // This function returns only safe project details for the invite link.
+      const { data, error: err } = await supabase
+        .rpc("get_project_by_invite_code", { _invite_code: code })
+        .single();
 
-        // Also fetch the invite row for the ID (needed to mark accepted)
-        supabase
-          .from("project_invites")
-          .select("id, invited_by")
-          .eq("invite_code", code)
-          .single()
-          .then(({ data: inv }) => {
-            setInvite(inv);
-            setLoading(false);
-          });
-      });
-  }, [code]);
+      if (cancelled) return;
+      if (err || !data) {
+        setError("Invalid invite link");
+        setLoading(false);
+        return;
+      }
+      if (data.already_accepted) {
+        setError("This invite has already been used");
+        setLoading(false);
+        return;
+      }
+      if (data.expired) {
+        setError("This invite has expired");
+        setLoading(false);
+        return;
+      }
+
+      setProject({ id: data.project_id, name: data.project_name, emoji: data.project_emoji });
+
+      // Invite row details are fetched through a narrow, authenticated RPC.
+      if (!user) {
+        setInvite(null);
+        setLoading(false);
+        return;
+      }
+
+      const { data: inviteData, error: inviteError } = await supabase
+        .rpc("get_invite_acceptance_details", { _invite_code: code })
+        .single();
+
+      if (cancelled) return;
+      if (inviteError || !inviteData) {
+        setError("Invalid invite link");
+        setLoading(false);
+        return;
+      }
+
+      setInvite({ id: inviteData.invite_id, invited_by: inviteData.invited_by });
+      setLoading(false);
+    };
+
+    void loadInvite();
+    return () => {
+      cancelled = true;
+    };
+  }, [code, user]);
 
   const handleJoin = async () => {
     if (!user || !invite || !project) return;
