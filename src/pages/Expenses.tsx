@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown, PiggyBank, CalendarIcon } from "lucide-react";
+import { Plus, Upload, X, Check, TrendingDown, TrendingUp, ChevronDown, PiggyBank, CalendarIcon, Delete } from "lucide-react";
 import { format } from "date-fns";
 import { CreateProjectDialog } from "@/components/CreateProjectDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -8,10 +8,11 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
+import { applyAmountKey } from "@/lib/amount-entry";
 import { toast } from "sonner";
 
 const spendingReasons = [
@@ -51,10 +52,13 @@ const incomeSources = [
   { value: "other", label: "📋 Other" },
 ];
 
+const amountKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "backspace"];
+
 export default function Expenses() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { currencyInfo } = useCurrency();
   const prefill = (location.state as any)?.prefill;
 
   const [activeTab, setActiveTab] = useState<"expense" | "income">(prefill?.tab || "expense");
@@ -221,27 +225,27 @@ export default function Expenses() {
   const categories = activeTab === "expense" ? allExpenseCategories : allIncomeSources;
 
   return (
-    <div className="px-4 pt-10 pb-24">
-      <div className="space-y-3">
-        {/* Tab Switcher */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary">
+    <div className="px-4 pt-4 pb-24">
+      <div className="mx-auto max-w-md space-y-3">
+        <h1 className="text-xl font-bold tracking-tight">Add entry</h1>
+
+        {/* Expense / income switch */}
+        <div className="flex items-center gap-1 rounded-2xl bg-secondary p-1" aria-label="Entry type">
           <button
+            type="button"
             onClick={() => { setActiveTab("expense"); setShowNewCategory(false); }}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              activeTab === "expense"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
+              activeTab === "expense" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
             }`}
           >
             <TrendingDown className="h-4 w-4" />
             Expense
           </button>
           <button
+            type="button"
             onClick={() => { setActiveTab("income"); setShowNewCategory(false); }}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              activeTab === "income"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors ${
+              activeTab === "income" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
             }`}
           >
             <TrendingUp className="h-4 w-4" />
@@ -249,78 +253,17 @@ export default function Expenses() {
           </button>
         </div>
 
-        {/* Title + Amount row */}
-        <div className="grid grid-cols-5 gap-2">
-          <div className="col-span-3">
-            <label className="text-xs font-medium text-muted-foreground">Title</label>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={activeTab === "expense" ? "e.g. Team Lunch" : "e.g. Salary"}
-              className="mt-1 rounded-xl h-11"
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="text-xs font-medium text-muted-foreground">Amount</label>
-            <Input
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0"
-              className="mt-1 rounded-xl text-lg font-bold h-11"
-            />
-          </div>
-        </div>
-
-        {/* Payment Method */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary w-fit overflow-x-auto max-w-full">
-          <button
-            onClick={() => setPaymentMethod("upi")}
-            className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
-              paymentMethod === "upi"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground"
-            }`}
-          >
-            📱 UPI
-          </button>
-          <button
-            onClick={() => setPaymentMethod("cash")}
-            className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
-              paymentMethod === "cash"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground"
-            }`}
-          >
-            💵 Cash
-          </button>
-          {activeTab === "expense" && (
-            <button
-              onClick={() => setPaymentMethod("savings")}
-              className={`px-2 py-1 shrink-0 rounded-lg text-[10px] font-semibold transition-all ${
-                paymentMethod === "savings"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground"
-              }`}
-            >
-              💰 From Savings
-            </button>
-          )}
-        </div>
-
-        {/* Date Picker */}
-        <div>
-          <label className="text-xs font-medium text-muted-foreground">Date</label>
+        {/* Compact date selector */}
+        <div className="flex justify-center">
           <Popover>
             <PopoverTrigger asChild>
-              <button className="mt-1 w-full h-11 rounded-xl border border-border bg-card px-3 flex items-center justify-between text-sm">
-                <span className={date ? "text-foreground" : "text-muted-foreground"}>
-                  {date ? format(new Date(date + "T00:00:00"), "PPP") : "Pick a date"}
-                </span>
-                <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+              <button type="button" className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <CalendarIcon className="h-4 w-4" />
+                {date ? format(new Date(date + "T00:00:00"), "PPP") : "Pick a date"}
+                <ChevronDown className="h-3.5 w-3.5" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent className="w-auto p-0" align="center">
               <Calendar
                 mode="single"
                 selected={date ? new Date(date + "T00:00:00") : undefined}
@@ -332,275 +275,313 @@ export default function Expenses() {
           </Popover>
         </div>
 
-        {/* Expense Account */}
-        <div>
-          <label className="text-xs font-medium text-muted-foreground">Expense Account</label>
-          {selectedProjectData ? (
-            <div className="mt-1 flex items-center gap-2 p-2 rounded-xl bg-primary/10 border border-primary/20">
-              <span className="text-base">{selectedProjectData.emoji}</span>
-              <span className="font-medium text-sm flex-1">{selectedProjectData.name}</span>
-              <button
-                onClick={() => setSelectedProject(null)}
-                className="h-5 w-5 rounded-full bg-muted flex items-center justify-center"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </div>
-          ) : (
-            <div className="mt-1 grid grid-cols-3 gap-1">
-              {dbProjects.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setSelectedProject(p.id)}
-                  className={`flex items-center gap-1 p-1.5 rounded-lg border text-left transition-all ${
-                    selectedProject === p.id
-                      ? "border-primary bg-primary/10 ring-1 ring-primary/30"
-                      : "border-border bg-card hover:border-primary/40"
-                  }`}
-                >
-                  <span className="text-sm">{p.emoji}</span>
-                  <span className="font-medium truncate text-[10px]">{p.name}</span>
-                </button>
-              ))}
-              <button
-                onClick={() => setCreateProjectOpen(true)}
-                className="flex items-center gap-1 p-1.5 rounded-lg border border-dashed border-border text-muted-foreground hover:border-primary/40 transition-all"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span className="text-[10px] font-medium">New</span>
-              </button>
-            </div>
-          )}
-        </div>
+        {/* Amount is the primary focus */}
+        <section className="rounded-3xl border border-primary/15 bg-card px-4 py-3 text-center shadow-sm" aria-label="Transaction amount">
+          <label htmlFor="entry-amount" className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount</label>
+          <div className="mx-auto flex h-[4.5rem] w-full max-w-xs items-center justify-center gap-1">
+            <span className="shrink-0 text-3xl font-semibold text-muted-foreground" aria-hidden="true">{currencyInfo.symbol}</span>
+            <Input
+              id="entry-amount"
+              aria-label="Amount"
+              inputMode="none"
+              readOnly
+              value={amount}
+              placeholder="0"
+              className="h-full min-w-0 border-0 bg-transparent px-1 text-center text-5xl font-bold tracking-tight tabular-nums shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">Enter the amount</p>
+        </section>
 
-        {/* Category / Source */}
-        <div>
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-medium text-muted-foreground">
+        <Input
+          aria-label="Title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={activeTab === "expense" ? "What was this expense for?" : "What was this income for?"}
+          className="h-11 rounded-xl text-sm"
+        />
+
+        {/* Quick category and payment controls */}
+        <div className="grid grid-cols-2 gap-2">
+          <div className="min-w-0 rounded-2xl border border-border bg-card p-2">
+            <label className="mb-1 block px-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               {activeTab === "expense" ? "Category" : "Source"}
             </label>
-            {activeTab === "expense" && selectedProjectData?.partnerRelationship && (
-              <button
-                onClick={() => {
-                  const rel = selectedProjectData.partnerRelationship;
-                  setCategory(`given-${rel}`);
-                  setTitle(`Given to ${rel?.charAt(0).toUpperCase()}${rel?.slice(1)}`);
-                }}
-                className="text-[10px] font-medium text-primary hover:underline"
+            <Popover open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={`flex h-9 w-full items-center justify-between gap-1 rounded-xl px-2 text-left text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    categoryPickerOpen ? "bg-secondary text-foreground" : "text-foreground hover:bg-secondary"
+                  }`}
+                >
+                  <span className="truncate">
+                    {category ? categories.find((c) => c.value === category)?.label || category : "Choose"}
+                  </span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={6}
+                className="max-h-72 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-xl border-border/70 bg-popover/95 p-1.5 shadow-lg backdrop-blur-xl"
               >
-                💕 Given to {selectedProjectData.partnerRelationship?.charAt(0).toUpperCase()}{selectedProjectData.partnerRelationship?.slice(1)}
+                {categories.map((cat) => {
+                  const selected = category === cat.value;
+                  return (
+                    <button
+                      key={cat.value}
+                      type="button"
+                      onClick={() => { setCategory(cat.value); setCategoryPickerOpen(false); }}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium ${
+                        selected ? "bg-primary/10 text-primary" : "text-foreground hover:bg-secondary"
+                      }`}
+                    >
+                      <span>{cat.label}</span>
+                      {selected && <Check className="h-4 w-4 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </PopoverContent>
+            </Popover>
+            {!showNewCategory ? (
+              <button
+                type="button"
+                onClick={() => setShowNewCategory(true)}
+                className="mt-1 inline-flex items-center gap-0.5 px-1 text-[10px] font-medium text-primary"
+              >
+                <Plus className="h-3 w-3" /> Add custom
               </button>
+            ) : (
+              <div className="mt-1 flex gap-1">
+                <Input
+                  aria-label="Custom category or source"
+                  placeholder={activeTab === "expense" ? "New category" : "New source"}
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="h-8 min-w-0 rounded-lg px-2 text-xs"
+                />
+                <Button size="sm" variant="secondary" className="h-8 rounded-lg px-2 text-xs" onClick={handleAddCustom}>Add</Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Cancel custom category"
+                  className="h-8 w-8 shrink-0 rounded-lg"
+                  onClick={() => { setShowNewCategory(false); setNewCategory(""); }}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             )}
           </div>
-          <Popover open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
-            <PopoverTrigger asChild>
+
+          <div className="min-w-0 rounded-2xl border border-border bg-card p-2">
+            <span className="mb-1 block px-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Paid with</span>
+            <div className="flex h-9 items-center gap-0.5 rounded-xl bg-secondary p-1">
               <button
-                className={`mt-1 w-full h-10 rounded-xl border bg-card px-3 flex items-center justify-between text-sm transition-all duration-200 hover:border-primary/50 hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                  categoryPickerOpen ? "border-primary ring-2 ring-primary/20" : "border-border"
-                }`}
-              >
-                <span className={category ? "text-foreground font-medium" : "text-muted-foreground"}>
-                  {category ? categories.find(c => c.value === category)?.label || category : (activeTab === "expense" ? "Select category" : "Select source")}
-                </span>
-                <ChevronDown
-                  className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${
-                    categoryPickerOpen ? "rotate-180 text-primary" : ""
-                  }`}
-                />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              sideOffset={6}
-              className="p-1.5 rounded-xl w-[var(--radix-popover-trigger-width)] max-h-72 overflow-y-auto shadow-lg border-border/70 bg-popover/95 backdrop-blur-xl"
-            >
-              {categories.map((cat, i) => {
-                const selected = category === cat.value;
-                return (
-                  <button
-                    key={cat.value}
-                    onClick={() => { setCategory(cat.value); setCategoryPickerOpen(false); }}
-                    style={{ animationDelay: `${i * 15}ms` }}
-                    className={`group w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between transition-all duration-150 animate-fade-in ${
-                      selected
-                        ? "bg-primary/10 text-primary"
-                        : "text-foreground hover:bg-secondary hover:translate-x-0.5"
-                    }`}
-                  >
-                    <span>{cat.label}</span>
-                    {selected ? (
-                      <Check className="h-4 w-4 shrink-0" />
-                    ) : (
-                      <span className="h-4 w-4 shrink-0 opacity-0 group-hover:opacity-40 transition-opacity">
-                        <Check className="h-4 w-4" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </PopoverContent>
-          </Popover>
-          {!showNewCategory ? (
+                type="button"
+                onClick={() => setPaymentMethod("upi")}
+                className={`flex-1 rounded-lg px-1 py-2 text-[10px] font-semibold ${paymentMethod === "upi" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+              >UPI</button>
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("cash")}
+                className={`flex-1 rounded-lg px-1 py-2 text-[10px] font-semibold ${paymentMethod === "cash" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+              >Cash</button>
+              {activeTab === "expense" && (
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("savings")}
+                  className={`flex-1 rounded-lg px-1 py-2 text-[10px] font-semibold ${paymentMethod === "savings" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+                >Save</button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Large, touch-friendly amount keypad */}
+        <div className="grid grid-cols-3 gap-2" aria-label="Amount keypad">
+          {amountKeys.map((key) => (
             <button
-              onClick={() => setShowNewCategory(true)}
-              className="mt-1 text-[10px] text-primary font-medium flex items-center gap-0.5"
+              key={key}
+              type="button"
+              aria-label={key === "backspace" ? "Delete last digit" : key === "." ? "Decimal point" : key}
+              onClick={() => setAmount((current) => applyAmountKey(current, key))}
+              className="flex h-12 items-center justify-center rounded-2xl border border-border/70 bg-secondary text-2xl font-semibold text-foreground active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-14"
             >
-              <Plus className="h-2.5 w-2.5" /> Add custom
+              {key === "backspace" ? <Delete className="h-5 w-5" /> : key}
             </button>
-          ) : (
-            <div className="mt-1 flex gap-1.5">
-              <Input
-                placeholder={activeTab === "expense" ? "e.g. 🎓 Education" : "e.g. 🏠 Rent"}
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-                className="rounded-xl text-xs h-8"
-              />
-              <Button size="sm" variant="secondary" className="rounded-xl h-8 text-xs shrink-0" onClick={handleAddCustom}>
-                Add
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="rounded-xl h-8 shrink-0 px-1.5"
-                onClick={() => { setShowNewCategory(false); setNewCategory(""); }}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
+          ))}
+        </div>
+
+        {/* Less-used fields remain available without competing with the amount */}
+        <div>
+          <button
+            type="button"
+            aria-expanded={showExtras}
+            onClick={() => setShowExtras(!showExtras)}
+            className="flex h-8 w-full items-center justify-center gap-1 text-xs font-medium text-muted-foreground"
+          >
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showExtras ? "rotate-180" : ""}`} />
+            {showExtras ? "Hide details" : "More details, notes & receipt"}
+          </button>
+
+          {showExtras && (
+            <div className="space-y-3 rounded-2xl border border-border bg-card p-3">
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-medium text-muted-foreground">Project</label>
+                  {activeTab === "expense" && selectedProjectData?.partnerRelationship && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const rel = selectedProjectData.partnerRelationship;
+                        setCategory(`given-${rel}`);
+                        setTitle(`Given to ${rel?.charAt(0).toUpperCase()}${rel?.slice(1)}`);
+                      }}
+                      className="text-[10px] font-medium text-primary hover:underline"
+                    >
+                      💕 Given to {selectedProjectData.partnerRelationship?.charAt(0).toUpperCase()}{selectedProjectData.partnerRelationship?.slice(1)}
+                    </button>
+                  )}
+                </div>
+                {selectedProjectData ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/10 p-2">
+                    <span className="text-base">{selectedProjectData.emoji}</span>
+                    <span className="flex-1 text-sm font-medium">{selectedProjectData.name}</span>
+                    <button
+                      type="button"
+                      aria-label="Remove project"
+                      onClick={() => setSelectedProject(null)}
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-muted"
+                    ><X className="h-3 w-3" /></button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-1">
+                    {dbProjects.map((p) => (
+                      <button
+                        type="button"
+                        key={p.id}
+                        onClick={() => setSelectedProject(p.id)}
+                        className={`flex min-w-0 items-center gap-1 rounded-lg border p-1.5 text-left ${
+                          selectedProject === p.id ? "border-primary bg-primary/10 ring-1 ring-primary/30" : "border-border bg-background"
+                        }`}
+                      >
+                        <span className="text-sm">{p.emoji}</span>
+                        <span className="truncate text-[10px] font-medium">{p.name}</span>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setCreateProjectOpen(true)}
+                      className="flex items-center gap-1 rounded-lg border border-dashed border-border p-1.5 text-muted-foreground"
+                    ><Plus className="h-3.5 w-3.5" /><span className="text-[10px] font-medium">New</span></button>
+                  </div>
+                )}
+              </div>
+
+              {activeTab === "expense" && (
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Why this spend?</label>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {spendingReasons.map((reason) => (
+                      <button
+                        type="button"
+                        key={reason.value}
+                        onClick={() => setSpendReason(spendReason === reason.value ? null : reason.value)}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                          spendReason === reason.value ? "border-primary bg-primary/15 text-primary shadow-sm" : "border-border bg-background text-muted-foreground"
+                        }`}
+                      >{reason.label}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Notes</label>
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={activeTab === "expense" ? "Notes about this expense..." : "Notes about this income..."}
+                  className="mt-1 min-h-[50px] resize-none rounded-xl text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">{activeTab === "expense" ? "Upload Bill" : "Upload Proof"}</label>
+                <div className="mt-1">
+                  {uploadedFile ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-border bg-secondary p-2">
+                      <Upload className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <span className="flex-1 truncate text-xs">{uploadedFile.name}</span>
+                      <button
+                        type="button"
+                        aria-label="Remove uploaded file"
+                        onClick={() => setUploadedFile(null)}
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted"
+                      ><X className="h-2.5 w-2.5" /></button>
+                    </div>
+                  ) : (
+                    <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-border p-2.5 hover:border-primary/40">
+                      <Upload className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">{activeTab === "expense" ? "Tap to upload receipt" : "Tap to upload proof"}</span>
+                      <input type="file" accept="image/*,.pdf" onChange={handleFileUpload} className="hidden" />
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              {activeTab === "income" && (
+                <Button
+                  variant="outline"
+                  className="h-11 w-full rounded-xl border-primary/30 text-sm font-semibold text-primary hover:bg-primary/5"
+                  onClick={async () => {
+                    if (!user || !amount) {
+                      toast.error("Enter an amount first");
+                      return;
+                    }
+                    setSaving(true);
+                    try {
+                      const currentMonth = format(new Date(), "MMMM yyyy");
+                      const { error } = await supabase.from("transactions").insert({
+                        user_id: user.id,
+                        title: title.trim() || "Parked to Savings",
+                        amount: parseFloat(amount),
+                        type: "income",
+                        category: "savings",
+                        payment_method: paymentMethod,
+                        date: date || new Date().toISOString().split("T")[0],
+                      });
+                      if (error) throw error;
+                      await supabase.from("user_savings").insert({
+                        user_id: user.id,
+                        amount: parseFloat(amount),
+                        type: "cash",
+                        month: currentMonth,
+                      });
+                      toast.success("Saved as income & parked to savings! 🐷");
+                      setAmount("");
+                      setTitle("");
+                      setCategory("");
+                      setNotes("");
+                      setDate("");
+                    } catch (err: any) {
+                      toast.error(err.message || "Failed to park savings");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                  disabled={saving || !amount}
+                >
+                  <PiggyBank className="mr-2 h-4 w-4" /> Park to Savings
+                </Button>
+              )}
             </div>
           )}
         </div>
 
-        {/* Spending Reason - expense only */}
-        {activeTab === "expense" && (
-          <div>
-            <label className="text-xs font-medium text-muted-foreground">Why this spend?</label>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {spendingReasons.map((r) => (
-                <button
-                  key={r.value}
-                  onClick={() => setSpendReason(spendReason === r.value ? null : r.value)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
-                    spendReason === r.value
-                      ? "border-primary bg-primary/15 text-primary shadow-sm"
-                      : "border-border bg-card text-muted-foreground hover:border-primary/40"
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Collapsible extras: Notes + Upload */}
-        <button
-          onClick={() => setShowExtras(!showExtras)}
-          className="flex items-center gap-1 text-xs text-muted-foreground font-medium w-full"
-        >
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showExtras ? "rotate-180" : ""}`} />
-          {showExtras ? "Hide" : "Add"} notes & receipt
-        </button>
-
-        {showExtras && (
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">Notes</label>
-              <Textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={activeTab === "expense" ? "Notes about this expense..." : "Notes about this income..."}
-                className="mt-1 rounded-xl min-h-[50px] resize-none text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">
-                {activeTab === "expense" ? "Upload Bill" : "Upload Proof"}
-              </label>
-              <div className="mt-1">
-                {uploadedFile ? (
-                  <div className="flex items-center gap-2 p-2 rounded-xl bg-secondary border border-border">
-                    <Upload className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-xs truncate flex-1">{uploadedFile.name}</span>
-                    <button
-                      onClick={() => setUploadedFile(null)}
-                      className="h-4 w-4 rounded-full bg-muted flex items-center justify-center shrink-0"
-                    >
-                      <X className="h-2.5 w-2.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl border-2 border-dashed border-border hover:border-primary/40 cursor-pointer transition-colors">
-                    <Upload className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">
-                      {activeTab === "expense" ? "Tap to upload receipt" : "Tap to upload proof"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*,.pdf"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                    />
-                  </label>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Park to Savings - income only */}
-        {activeTab === "income" && (
-          <Button
-            variant="outline"
-            className="w-full rounded-xl h-11 text-sm font-semibold border-primary/30 text-primary hover:bg-primary/5"
-            onClick={async () => {
-              if (!user || !amount) {
-                toast.error("Enter an amount first");
-                return;
-              }
-              setSaving(true);
-              try {
-                const currentMonth = format(new Date(), "MMMM yyyy");
-                // 1. Save as income transaction
-                const { error } = await supabase.from("transactions").insert({
-                  user_id: user.id,
-                  title: title.trim() || "Parked to Savings",
-                  amount: parseFloat(amount),
-                  type: "income",
-                  category: "savings",
-                  payment_method: paymentMethod,
-                  date: date || new Date().toISOString().split("T")[0],
-                });
-                if (error) throw error;
-
-                // 2. Also park to user_savings (auto-create month entry)
-                await supabase.from("user_savings").insert({
-                  user_id: user.id,
-                  amount: parseFloat(amount),
-                  type: "cash",
-                  month: currentMonth,
-                });
-
-                toast.success("Saved as income & parked to savings! 🐷");
-                setAmount("");
-                setTitle("");
-                setCategory("");
-                setNotes("");
-                setDate("");
-              } catch (err: any) {
-                toast.error(err.message || "Failed to park savings");
-              } finally {
-                setSaving(false);
-              }
-            }}
-            disabled={saving || !amount}
-          >
-            <PiggyBank className="h-4 w-4 mr-2" />
-            Park to Savings
-          </Button>
-        )}
-
-        {/* Submit */}
-        <Button className="w-full rounded-xl h-11 text-base font-semibold" onClick={handleSubmit} disabled={saving}>
+        <Button className="h-12 w-full rounded-2xl text-base font-semibold shadow-sm" onClick={handleSubmit} disabled={saving}>
           {saving ? "Saving..." : activeTab === "expense" ? "Add Expense" : "Add Income"}
         </Button>
       </div>
